@@ -21,6 +21,7 @@ This repository is built by an autonomous run. The owner is not at the keyboard.
 - **Never show secrets.** Never print or list environment variables, tokens, keychains or credential files: no `env`, `printenv`, `set` or `export -p`, and no dumping of variables by prefix. If you must know about one, test only whether it is set, and never show its value.
 - **Check a name before you start it.** Never start a program by a bare name before `type NAME` shows that it is not the owner's alias or function for a real account or profile.
 - **Share the machine.** About ten other runs share this laptop. At most two workers at once. Every test, spike, fuzz or generated-case run uses at most two parallel jobs and does not start hundreds of short processes. Keep a reference program running and reuse it where you can, instead of starting it per case. Under this load a timeout in a check is suspect: run it again alone before you call it a failure.
+- **Never change directory** in a script or in a command whose shell others share. Use full paths, `git -C` or `make -C`. A `cd` carries the next command into the wrong folder, such as `holdout/`.
 - **Writing.** Short plain sentences, present tense, no em-dashes, straight quotes, no hard-wrapped Markdown. Code comments say why, not what.
 
 ## Commands
