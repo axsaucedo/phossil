@@ -139,7 +139,19 @@ class Together(unittest.TestCase):
             for agent in ("claude", "copilot", "codex"):
                 self.assertEqual(rows(folder, "calls", "--agent", agent), [row for row in table if row["agent"] == agent])
             self.assertEqual([(row["agent"], row["output"]) for row in rows(folder, "tokens")], [("claude", 2), ("codex", 100)])
+            # The option may stand on either side of the command, with a space or an equals sign.
+            for args in (["--agent", "copilot", "calls"], ["--agent=copilot", "calls"], ["calls", "--agent=copilot"]):
+                self.assertEqual([row["agent"] for row in rows(folder, *args)], ["copilot"], args)
             # Once each agent has been at work on the next day too, the sessions still count once.
             save(folder, A, [*files[A], command("exec-2", "2026-01-11T12:00:00.000Z")])
             self.assertEqual({row["session"]: row["calls"] for row in rows(folder, "sessions")}, {"s1": 1, "one": 1, "a": 2})
             self.assertEqual([row["session"] for row in rows(folder, "sessions", "--since", "2026-01-11", "--until", "2026-01-11")], ["a"])
+
+    @source("ours")
+    def test_a_home_with_one_agent_only(self):
+        for agent, name, lines in (("copilot", COPILOT + "one/events.jsonl", [opened("one", "12:00"), begun("c1", "12:01"), ended("c1", "12:02")]),
+                                   ("codex", A, [meta("a", "12:00"), command("exec-1", "12:01")])):
+            with home({name: lines}) as folder:
+                said = friction(folder, "calls")
+                self.assertEqual(([(row["agent"], row["ok"]) for row in said["rows"]], said["notes"]), ([(agent, 1)], []))
+                self.assertEqual([row["agent"] for row in rows(folder, "sessions")], [agent])
