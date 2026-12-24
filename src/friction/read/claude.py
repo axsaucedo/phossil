@@ -1,4 +1,5 @@
 """Claude Code: ~/.claude/projects/<folder>/<session>.jsonl, with subagents below <session>/subagents/."""
+import collections
 import json
 import os
 import re
@@ -18,11 +19,12 @@ def read(home, since, notes):
     sessions, calls, results, answers, seen = {}, {}, {}, {}, set()
 
     def take(record, file, line, session, parent):
-        if record.get("type") not in ("user", "assistant"):
+        talk = record.get("type") in ("user", "assistant")
+        if not talk and not record.get("timestamp"):
             return
         # All that can fail comes first, so a broken record leaves nothing half counted.
         at = datetime.fromisoformat(record["timestamp"]).astimezone()
-        project, message, uuid = project_of(record.get("cwd")), record["message"], record.get("uuid")
+        project, message, uuid = project_of(record.get("cwd")), record["message"] if talk else {}, record.get("uuid")
         content = message.get("content")
         blocks = [block for block in content if isinstance(block, dict)] if isinstance(content, list) else []
         made = {block["id"]: tool_name(block["name"]) for block in blocks if block.get("type") == "tool_use"}
@@ -35,6 +37,8 @@ def read(home, since, notes):
         found = sessions.setdefault(session, Session("claude", session, parent, project, file, [at, at], set()))
         found.times[:] = min(at, found.times[0]), max(at, found.times[1])
         found.days.add(at.date())
+        if not found.project:
+            sessions[session] = found._replace(project=project)
         if copy:
             return
         if uuid:
@@ -71,7 +75,7 @@ def read(home, since, notes):
 
 
 def files(home, since, notes):
-    """(path, session, parent), ordered by the time of the first record."""
+    """(path, session, parent), ordered by the time of the first record. Of files that start together, the first to end is the origin."""
     root, found = os.path.join(home, ".claude", "projects"), []
     for folder, _, names in os.walk(root):
         for name in names:
@@ -80,10 +84,25 @@ def files(home, since, notes):
                 if name.endswith(".jsonl") and os.path.getmtime(path) >= since.timestamp():
                     parts = os.path.relpath(path, root).split(os.sep)
                     above = parts[1] if "subagents" in parts else None
-                    found.append((*first_record(path, above or name[:-6]), path, above))
+                    with open(path, "rb") as handle:
+                        found.append((*first_record(handle, above or name[:-6]), path, above))
             except OSError as error:
                 notes.append({"file": os.path.relpath(path, home), "line": None, "error": type(error).__name__})
-    for *_, path, above in sorted(found, key=lambda one: one[:3]):
+    starts = collections.Counter(start for start, *_ in found)
+
+    def order(one):
+        start, copied, path, above = one
+        if starts[start] == 1:
+            return (start,)
+        try:
+            with open(path, "rb") as handle:
+                end, _ = first_record(reversed(handle.readlines()), None)
+        except OSError:
+            return (start,)  # deleted since; read() tells of it
+        # Whole copies end together too. Then the one that names another session is the copy.
+        return start, end, copied, path
+
+    for *_, path, above in sorted(found, key=order):
         session = os.path.basename(path)[:-6]
         if above:
             session = session.removeprefix("agent-")
@@ -97,16 +116,15 @@ def files(home, since, notes):
         yield path, session, above
 
 
-def first_record(path, own):
-    """(time, is a copy). A copy starts at the same time as its origin, but names it, so it sorts after it."""
-    with open(path, "rb") as handle:
-        for text in handle:
-            try:
-                record = json.loads(text)
-                if record["type"] in ("user", "assistant"):
-                    return datetime.fromisoformat(record["timestamp"]).timestamp(), "forkedFrom" in record or record.get("sessionId") != own
-            except Exception:
-                continue  # read() meets this line again and tells of it
+def first_record(lines, own):
+    """(time, names another session) of the first record with a time."""
+    for text in lines:
+        try:
+            record = json.loads(text)
+            if record.get("timestamp"):
+                return datetime.fromisoformat(record["timestamp"]).timestamp(), "forkedFrom" in record or record.get("sessionId", own) != own
+        except Exception:
+            continue  # read() meets this line again and tells of it
     return float("inf"), False
 
 
