@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 
+import live_groups
 from helper import ccusage, home, start, tokens, total
 
 HOME = pathlib.Path.home()
@@ -121,6 +122,8 @@ def closed_sessions():
             groups.append([file]) if group is None else group.append(file)
     return [[pathlib.Path(file).relative_to(HOME) for file in group] for group in groups]
 
+
+live_groups.check(compare, lines, changed, inside, PERIOD)
 
 begin = time.monotonic()
 done = start(HOME, "calls", "--json", "--days", str(DAYS), tz=None, inside=True)
