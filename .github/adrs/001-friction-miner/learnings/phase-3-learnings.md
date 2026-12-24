@@ -12,7 +12,7 @@
 - 2026-12-24. `cat`, `grep` and other programs that only read count as helpers too when another program did the work. Alone they are the target. `python -m NAME` and `bash FILE` are taken as starters of NAME and FILE.
 - 2026-12-24. `show` takes several ids. The check on real sessions has to follow every pointer of every group, and one start per group would take hours.
 - 2026-12-24. The key of `blind` names sessions for a file in which that file never fails. Session 1c7a4d2f shows its trouble as a failed `make lint`, and 2d8b5e30 is about the right package. The first form of the check was wrong there.
-- 2026-12-24. On `blind` ten groups with one session and one event each share places 7 to 16, so names decide which are in the first 15. A correction of the owner stands there beside a typo.
+- 2026-12-24. On `blind` eight groups with one session and one event each share places 8 to 15, so names decide their order and one more would push a planted one out. A correction of the owner stands there beside a typo.
 - 2026-12-24. Every waiting call is a signal, so polls and sleeps are most of all events on real sessions. The groups named after a kind of waiting stand high in the ranking for that reason. `--signal` is the way around them.
 - 2026-12-24. `make test` took 70 to 85 seconds at a load above 80. Two checks at once bring it to about 43.
 - 2026-12-24. Two weeks took 15 seconds of processor time and 325 MB before this phase, and take 22 seconds and 399 MB for `groups` now.
