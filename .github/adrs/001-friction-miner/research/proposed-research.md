@@ -16,13 +16,20 @@ The reference comes first. If ccusage can't be shown right on closed days, token
 
 ## Spikes
 
-Each one is the smallest script that can answer, and lives in `spikes/` with a short note of its result. Scripts print counts, field names and fixed category names only. They never print message text, commands, titles, paths or project names.
+Each one is the smallest script that can answer, and lives in `spikes/` with a short note of its result. Scripts print counts and category names only. They never print message text, commands, titles, paths or project names. A field name or a tool name is printed only if it is on a fixed list in the script, since a JSON key can be a path and a tool name can be internal. The rest is counted as "other".
 
-1. **reference**: does a small counter equal ccusage on closed days, for each agent that ccusage reads? Where is ccusage itself wrong, on made-up files with a known answer? What do repeated records do to the count?
-2. **claude-format**: how are failures, refusals, who refused, stops by the owner, and subagents recorded? Which fields carry each, over how many versions?
+1. **reference**: does a small counter equal ccusage (offline) on closed days, for each agent that ccusage reads? Where is ccusage itself wrong, on made-up files with a known answer? What do repeated records do to the count?
+2. **claude-format**: which fields carry the project, the time, the order of calls, the parent of a subagent, a failure, a refusal and who refused, and a stop by the owner? Does a refusal carry the error flag too? Are old files deleted or rewritten, which would break pointers and the comparison of two periods?
 3. **copilot-format** and **codex-format**: the same questions. Is it true that Codex marks every call as completed? What in its output shows a failure?
-4. **answer-keys**: what do the keys of the first two `agent-friction` sets ask for, how are points given, and how many can fixed rules find? The builder opens only `blind` and `blind2`. Sets `blind3` and `blind4` stay with the holdout worker.
-5. **privacy**: does macOS `sandbox-exec` with the network denied stop a connection from Python, and can the tool still read the sessions under it?
+4. **waiting**: from the recorded start and end of calls, how often do sleeps, repeated status checks and background or parallel calls happen, and how are hours added up without counting the same minute twice? `ferret polling` is dropped as a second opinion: it has no licence, and it would mean running a stranger's program over private data.
+5. **answer-keys**: what do the first two `agent-friction` sets ask for, how are points given, and how many can fixed rules find? The builder sees only `blind` and `blind2`, handed over by the holdout worker with the published scores for set 2. Sets `blind3` and `blind4` stay with that worker.
+6. **privacy**: a connection from Python works outside `sandbox-exec` and fails inside it with the network denied. The same with writes to the three agent folders. The tool can still read the sessions there.
+
+Spikes 2 and 3 also try a rule for corrections in words, a cause key that means the same over agents and projects, and a way to give each group its share of tokens. ccusage can check the total and not the share, so the share is our own rule and is labelled so.
+
+## The stop
+
+The answer-key target is 9 of the 16 points on set 2. If rules can't get near what the plain scan of agent-friction finds there, the finding goes to `DECISIONS.md` and version 1 becomes the smaller honest thing: counts, without claims about cause.
 
 ## When research is done
 
