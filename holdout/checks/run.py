@@ -4,11 +4,12 @@ import unittest
 
 from checks import Checks
 from ordinary import Ordinary
+from recorded import Recorded
 
 
 def main(wanted):
     suite, marks, names = unittest.TestSuite(), [], []
-    for kind in (Checks, Ordinary):
+    for kind in (Checks, Ordinary, Recorded):
         for name in unittest.defaultTestLoader.getTestCaseNames(kind):
             if not wanted or name in wanted:
                 suite.addTest(kind(name))
