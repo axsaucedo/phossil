@@ -1,5 +1,29 @@
 .DEFAULT_GOAL := help
-.PHONY: help
+.PHONY: help setup run test check-live lint count
+
+# The real interpreter, not a shim: a shim such as pyenv's writes to /dev/null, which the sandbox refuses.
+PYTHON = $(shell python3 -c 'import sys; print(sys.executable)')
+export PYTHONPATH := src
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
+
+setup: ## say which needed programs are missing; installs nothing
+	@missing=0; for name in python3 jq ccusage; do \
+		if command -v $$name >/dev/null; then echo "$$name is there"; else echo "$$name is missing"; missing=1; fi; done; exit $$missing
+
+run: ## start friction without network or file writes, for example make run ARGS="calls --days 7"
+	@sandbox-exec -f friction.sb $(PYTHON) -B -m friction $(ARGS)
+
+test: ## run the checks on made-up and published sessions
+	@$(PYTHON) -B tests/run.py
+
+check-live: ## compare with ccusage and jq on real sessions; prints equal or not
+	@$(PYTHON) -B tests/live.py
+
+lint: ## refuse what FORBIDDEN.md names, and run ruff if it is there
+	@$(PYTHON) -B tests/lint.py src
+	@if command -v ruff >/dev/null; then ruff check --isolated --no-cache src tests/*.py; else echo "ruff is missing, skipped"; fi
+
+count: ## count commits that change the product, its checks and records
+	@$(PYTHON) -B tests/count.py
