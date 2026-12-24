@@ -12,7 +12,7 @@ ONE, TWO, SIX = (10, 100, 0, 1000), (20, 200, 0, 2000), (60, 600, 0, 6000)
 
 def unmarked(said):
     """The number in the note on Codex calls without a mark."""
-    return [note["count"] for note in said["notes"] if note["error"] == "UnmarkedCodexCalls"]
+    return [note["count"] for note in said["notes"] if note["error"] == "unmarked Codex calls"]
 
 
 def child(parent):

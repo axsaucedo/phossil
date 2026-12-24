@@ -172,7 +172,7 @@ def check(compare, lines, changed, inside, period):
     compare("groups: the evidence is part of what show lists", all((one["file"], one["line"]) in pointers for row in table for one in row["evidence"]), True)
     compare("groups: show lists every event", len(shown), sum(row["events"] for row in table))
     compare("groups: failed signals, calls", sum(row["signals"].get("failed", 0) for row in table), sum(row["failed"] for row in ask("calls")["rows"]))
-    rest = sum(note["count"] for note in said["notes"] if note["error"].startswith("OutputTokens"))
+    rest = sum(note["count"] for note in said["notes"] if note["error"].startswith("output tokens"))
     compare("groups: tokens with those of no call and of calls without a signal, tokens", sum(row["tokens"] for row in table) + rest, sum(row["output"] for row in ask("tokens")["rows"]))
     hours = ask("waiting")["rows"]
     for agent in SOURCES:
