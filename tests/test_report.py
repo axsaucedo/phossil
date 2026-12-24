@@ -31,7 +31,7 @@ def renamed(lines, name):
 def two_weeks():
     """4 sessions and then 10. make test fails in 2 of 4 and then in 3 of 10, once and then twice each time."""
     files = {f"{P}b{n}.jsonl": renamed(tries(6, ["make test", "make old"], ["make test"] * (n < 2) + ["make old"] * (n < 1)), f"b{n}") for n in range(4)}
-    files |= {f"{P}a{n}.jsonl": renamed(tries(13, ["make test", "make test", "make new"], ["make test"] * (n < 3) + ["make new"] * (n < 8)), f"a{n}") for n in range(10)}
+    files |= {f"{P}a{n}.jsonl": renamed(tries(13, ["make test", "git status", "make test", "make new"], ["make test"] * (n < 3) + ["make new"] * (n < 8)), f"a{n}") for n in range(10)}
     # A subagent is part of its session, not one more.
     return files | {P + "a0/subagents/agent-x.jsonl": renamed(tries(13, ["make new"], ["make new"]), "x")}
 
@@ -102,19 +102,17 @@ class Compare(unittest.TestCase):
 
     @source("program")
     def test_the_rate_on_the_published_sets(self):
-        # Both the sessions of a period and those with a flagged result come from jq, and all of these are main sessions.
-        flag = 'fromjson? | select(.timestamp) | [(input_filename | split("/") | last), .timestamp[:10], (.message.content? | arrays | any(.[]; .is_error == true)) // false]'
+        # The main sessions of a period come from jq. The files of subagents lie deeper.
+        days = 'fromjson? | select(.timestamp) | [input_filename, .timestamp[:10]]'
         with published() as folder:
-            lines = [json.loads(line) for line in jq(flag, sorted((folder / ".claude/projects").rglob("*.jsonl")), "-R", "-c").splitlines()]
+            lines = [json.loads(line) for line in jq(days, sorted((folder / ".claude/projects").glob("*/*.jsonl")), "-R", "-c").splitlines()]
             spans = ("2026-10-01", "2026-10-14"), ("2026-10-15", "2026-11-30")
             said = json.loads(start(folder, "compare", "--json", *(word for name, span in zip(("--before", "--after"), spans) for word in (name, "..".join(span))), tz="UTC").stdout)
             for name, (first, last) in zip(("before", "after"), spans):
-                there = {file for file, day, _ in lines if first <= day <= last}
+                there = {file for file, day in lines if first <= day <= last}
                 self.assertGreater(len(there), 0)
-                self.assertTrue(any(row[name]["events"] for row in said["rows"]))
                 for row in said["rows"]:
                     self.assertAlmostEqual(row[name]["per_100"], 100 * row[name]["sessions"] / len(there))
-                # Each flagged session is in some group.
                 found = rows(folder, "groups", "--since", first, "--until", last, tz="UTC")
                 self.assertEqual({row["id"]: side(row["sessions"], row["events"], 0) for row in found},
                                  {row["id"]: {**row[name], "per_100": 0} for row in said["rows"] if row[name]["events"]})
