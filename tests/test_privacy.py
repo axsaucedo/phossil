@@ -5,7 +5,7 @@ import subprocess
 import sys
 import unittest
 
-from helper import P, PROFILE, ROOT, answer, home, published, record, result, save, source, start, typed
+from helper import P, PROFILE, ROOT, answer, home, published, record, result, source, start, typed
 
 COMMANDS = ("sessions", "calls", "refusals", "tokens")
 MARK = "ZEBRA-7731"
@@ -40,7 +40,8 @@ class Sandbox(unittest.TestCase):
                     args = [command, "--since", "2026-09-01", "--until", "2026-11-30", *shape]
                     outside, inside = start(folder, *args), start(folder, *args, inside=True)
                     self.assertEqual((inside.returncode, inside.stdout, inside.stderr), (0, outside.stdout, ""))
-                    self.assertGreater(len(outside.stdout.splitlines()), 3 if not shape else 0)
+                    # The published sessions hold no refusal that the agent marked as one.
+                    self.assertEqual("nothing found" in outside.stdout, command == "refusals" and not shape)
 
     @source("os")
     def test_make_run_works_and_is_inside(self):

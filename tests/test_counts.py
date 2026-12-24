@@ -6,7 +6,7 @@ import os
 import subprocess
 import unittest
 
-from helper import P, answer, ccusage, friction, home, jq, published, record, result, rows, save, source, start, tokens, total, typed
+from helper import P, answer, ccusage, friction, home, jq, published, result, rows, save, source, start, tokens, total, typed
 
 FLAGGED = ("failed", "refused", "stopped", "not_run")
 AUTUMN = ("--since", "2026-09-01", "--until", "2026-11-30")
@@ -66,9 +66,10 @@ class Sessions(unittest.TestCase):
             # A subagent carries the id of the session that started it.
             links = json.loads(jq('[inputs | select(.isSidechain == true) | .sessionId] | unique', [folder / f for f in found], "-n"))
             self.assertEqual(sorted(row["parent"] for row in table if row["parent"]), links)
-            for row in table:
-                times = json.loads(jq('[inputs | select(.type == "user" or .type == "assistant") | .timestamp[:19] + "Z" | fromdate] | [min, max]', [folder / row["file"]], "-n"))
-                self.assertEqual([datetime.datetime.fromisoformat(row[name]).timestamp() for name in ("start", "end")], times)
+            times = json.loads(jq('reduce (inputs | select(.type == "user" or .type == "assistant")) as $r ({}; .[input_filename] += [$r.timestamp[:19] + "Z" | fromdate]) | map_values([min, max])',
+                                  [folder / f for f in found], "-n"))
+            ours = {str(folder / row["file"]): [datetime.datetime.fromisoformat(row[name]).timestamp() for name in ("start", "end")] for row in table}
+            self.assertEqual(ours, times)
 
     @source("data")
     def test_the_published_counts_of_sessions_and_calls(self):
