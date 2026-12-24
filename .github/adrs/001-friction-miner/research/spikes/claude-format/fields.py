@@ -15,7 +15,7 @@ durationMs messageCount hookCount hookInfos hookErrors preventedContinuation sto
 microcompactMetadata attachment data operation prompt snapshot messageId isSnapshotUpdate sessionKind sessionName
 effort attributionSkill attributionPlugin attributionMcpServer attributionMcpTool attributionAgent forkedFrom teamName
 agentName imagePasteIds planContent mcpMeta queuePriority interruptedByShutdown interruptedByCancel interruptedBySystem
-toolCallEnded turnCompanion summarizeMetadata url retryInMs retryAttempt maxRetries cause""".split())
+toolCallEnded ranByToolUseId turnCompanion summarizeMetadata url retryInMs retryAttempt maxRetries cause""".split())
 RESULT_KEYS = set("""stdout stderr interrupted isImage noOutputExpected returnCodeInterpretation backgroundTaskId
 backgroundedByUser assistantAutoBackgrounded persistedOutputPath persistedOutputSize dangerouslyDisableSandbox
 gitOperation staleReadFileStateHint timedOut timeoutMs code status agentId agentType isAsync outputFile description prompt content
