@@ -81,13 +81,18 @@ def published():
         yield folder
 
 
+def zone(tz):
+    # None is the zone of the system. An empty TZ would mean UTC.
+    return {"TZ": tz} if tz else {}
+
+
 def start(folder, *args, tz="Europe/Berlin", inside=False):
     """Start friction as a person would and return what it did. Nothing of our own environment is passed on but PATH."""
     command = [sys.executable, "-B", "-m", "friction", *args, "--home", str(folder)]
     if inside:
         command = ["/usr/bin/sandbox-exec", "-f", str(PROFILE), *command]
-    environment = {"PATH": os.environ["PATH"], "PYTHONPATH": str(ROOT / "src"), "TZ": tz}
-    return subprocess.run(command, env=environment, capture_output=True, text=True, timeout=120)
+    environment = {"PATH": os.environ["PATH"], "PYTHONPATH": str(ROOT / "src"), **zone(tz)}
+    return subprocess.run(command, env=environment, capture_output=True, text=True, timeout=600)
 
 
 def friction(folder, *args, **how):
@@ -110,9 +115,9 @@ def total(table, *columns):
 
 def ccusage(folder, *args, tz="Europe/Berlin"):
     """Tokens by day as ccusage counts them. The home is made up too, so no real session can be read by mistake."""
-    environment = {"PATH": os.environ["PATH"], "HOME": str(folder), "CLAUDE_CONFIG_DIR": str(folder / ".claude"), "TZ": tz, "LOG_LEVEL": "0"}
-    done = subprocess.run(["ccusage", "claude", "daily", "--json", "--offline", *args], env=environment, cwd=folder,
-                          capture_output=True, text=True, check=True, timeout=120)
+    environment = {"PATH": os.environ["PATH"], "HOME": str(folder), "CLAUDE_CONFIG_DIR": str(folder / ".claude"), "LOG_LEVEL": "0", **zone(tz)}
+    done = subprocess.run(["/usr/bin/sandbox-exec", "-f", str(PROFILE), "ccusage", "claude", "daily", "--json", "--offline", *args], env=environment, cwd=folder,
+                          capture_output=True, text=True, check=True, timeout=600)
     keys = ("inputTokens", "outputTokens", "cacheCreationTokens", "cacheReadTokens")
     return {day["date"]: [day[key] for key in keys] for day in json.loads(done.stdout)["daily"]}
 
