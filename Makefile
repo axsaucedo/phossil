@@ -23,7 +23,7 @@ check-live: ## compare with ccusage and jq on real sessions; prints equal or not
 
 lint: ## refuse what FORBIDDEN.md names, and run ruff if it is there
 	@$(PYTHON) -B tests/lint.py src
-	@if command -v ruff >/dev/null; then ruff check --isolated --no-cache src tests/*.py; else echo "ruff is missing, skipped"; fi
+	@if command -v ruff >/dev/null; then ruff check --isolated --no-cache --select E4,E7,E9,F src tests/*.py; else echo "ruff is missing, skipped"; fi
 
 count: ## count commits that change the product, its checks and records
 	@$(PYTHON) -B tests/count.py
