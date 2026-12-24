@@ -11,3 +11,5 @@
 - 2026-12-24. Every refusal in Claude Code also carries the error flag, and so do calls that never ran. Failures are counted after both are taken out.
 - 2026-12-24. A message marked as typed by a human can come from another agent that types into a terminal. The files can't tell, so the count of corrections is an upper bound.
 - 2026-12-24. A good part of the failures have no cause that fixed words can name. The tool says "exit code only" for them and does not guess.
+- 2026-12-24. Fixed rules get 10 of 16 on `blind2`, strictly graded, against 9 for the published plain scan. Both full scores come from the owner's own words shown on the right target, so evidence text matters more than finer categories.
+- 2026-12-24. A group works best with the target as its key and the category as a column. One group per category spreads the same evidence over more rows.
