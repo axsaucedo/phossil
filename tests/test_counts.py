@@ -250,16 +250,18 @@ class Period(unittest.TestCase):
         with home() as folder:
             (folder / ".gemini").mkdir()
             for command in ("sessions", "calls", "refusals", "tokens"):
-                for place in (folder, folder / "missing"):
-                    told = friction(place, command)
-                    self.assertEqual((told["rows"], told["notes"]), ([], []))
-                    self.assertEqual(start(place, command).returncode, 0)
+                told = friction(folder, command)
+                self.assertEqual((told["rows"], told["notes"]), ([], []))
+                self.assertEqual(start(folder, command).returncode, 0)
                 self.assertEqual(rows(folder, command, "--agent", "copilot"), [])
 
     @source("ours")
     def test_a_wrong_argument_ends_with_code_2(self):
         with home() as folder:
             for wrong in (["dance"], [], ["calls", "--since", "yesterday"], ["calls", "--days", "0"], ["calls", "--agent", "gemini"],
-                          ["calls", "--since", "2026-01-02", "--until", "2026-01-01"]):
+                          ["calls", "--since", "2026-01-02", "--until", "2026-01-01"], ["calls", "--days", "7", "--since", "2026-01-01"], ["calls", "--since=2026-01-01", "--days=14"]):
                 done = start(folder, *wrong)
                 self.assertEqual((done.returncode, done.stdout), (2, ""), wrong)
+            for place in (folder / "missing", save(folder, "s1.jsonl", [])):
+                done = start(place, "calls")
+                self.assertEqual((done.returncode, done.stdout), (2, ""))
