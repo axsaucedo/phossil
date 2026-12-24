@@ -132,7 +132,10 @@ class Report(unittest.TestCase):
     def page(self, folder, *args):
         done = start(folder, "report", *args)
         self.assertEqual((done.returncode, done.stderr), (0, ""))
-        self.assertLessEqual(len(done.stdout.splitlines()), 60)
+        *lines, last = done.stdout.splitlines()
+        self.assertLess(len(lines), 60)
+        # The last line is there to be copied. The others have to fit a wide window.
+        self.assertLessEqual(max(map(len, lines), default=0), 170)
         return done.stdout
 
     def mixed(self):
@@ -181,6 +184,11 @@ class Report(unittest.TestCase):
     @source("ours")
     def test_more_groups_than_fit(self):
         files = {f"{P}m{n}.jsonl": renamed(tries(10, [f"tool{k}" for k in range(n, 50)], [f"tool{k}" for k in range(50)]), f"m{n}") for n in range(0, 50, 10)}
+        # One group has a long name, and most signals and causes there are.
+        far = "/work/shop/" + "deep/" * 40 + "a.py"
+        files[P + "far.jsonl"] = [typed("go", "11:00")] + [line for n, text in enumerate(("timed out", "syntax error", "permission denied", "no such file"))
+                                                           for line in (answer(f"12:0{n}", calls=[(f"f{n}", "Edit", {"file_path": far})]), result(f"f{n}", f"12:0{n}", text, error=True), typed("no", f"12:0{n}"))]
+        files |= {f"{P}more{n}.jsonl": [answer("12:00", calls=[(f"g{n}", "Edit", {"file_path": far})]), result(f"g{n}", "12:01", error=True, denial="permission-rule")] for n in range(6)}
         with home(files | self.mixed()) as folder:
             table = [row for row in rows(folder, "groups") if set(row["signals"]) != {"waiting"}]
             page = self.page(folder, *JANUARY)
