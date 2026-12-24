@@ -2,7 +2,9 @@
 
 Approved in the owner's place on 2026-12-24, after a separate worker reviewed it.
 
-Five phases. Each has one builder in one worktree, and ends in something that works. The checks of a phase are committed before the feature and are seen to fail first. The holdout worker writes `holdout/` beside phase 1 and never sees the code.
+Five phases. Each has one builder in one worktree, and ends in something that works. The checks of a phase are committed before the feature and are seen to fail first. The holdout worker never sees the code. From phase 3 on, its checks for a phase are merged, and its open questions are settled in ADR-001, before the builder of that phase starts. They include the ordinary ways to call the program, such as options before and after the command and `--days=7`.
+
+**The real event comes first.** The first checks of phases 3 and 4 include one on real sessions, in `make check-live`, and not only made-up ones: every pointer of every group leads to a line that `jq` finds with the flag the group claims, streaks and hours equal a count made another way, and `report` equals the commands it is made of. It prints equal or not equal only.
 
 | Phase | What works at the end | How it is verified |
 |---|---|---|
