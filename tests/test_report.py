@@ -232,6 +232,16 @@ class Report(unittest.TestCase):
                 done = start(folder, "report", *wrong)
                 self.assertEqual((done.returncode, done.stdout), (2, ""), wrong)
 
+    @source("ours")
+    def test_the_examples_in_the_readme(self):
+        examples = re.findall(r'^\| `make run ARGS="(.*?)"`', (ROOT / "README.md").read_text(), re.M)
+        self.assertEqual({example.split()[0] for example in examples}, {*COMMANDS, "show", "report", "compare"})
+        with home(two_weeks() | self.mixed()) as folder:
+            for example in examples:
+                # The id is of a group in January, and the example speaks of the last days.
+                done = start(folder, *shlex.split(example), *(JANUARY if example.startswith("show") else ()))
+                self.assertEqual((done.returncode, done.stderr), (0, ""), example)
+
     @source("program")
     def test_the_first_line_equals_jq(self):
         count = '[inputs | fromjson? | select(.type == "user" or .type == "assistant") | .message.content | arrays | .[]] | [(map(select(.type == "tool_use")) | length), (map(select(.is_error == true)) | length)]'
