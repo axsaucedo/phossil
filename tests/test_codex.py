@@ -12,7 +12,7 @@ ONE, TWO, SIX = (10, 100, 0, 1000), (20, 200, 0, 2000), (60, 600, 0, 6000)
 
 def unmarked(said):
     """The number in the note on Codex calls without a mark."""
-    return [note["count"] for note in said["notes"] if note["error"] == "UnmarkedCodexCalls"]
+    return [note["count"] for note in said["notes"] if note["error"] == "unmarked Codex calls"]
 
 
 def child(parent):
@@ -97,7 +97,7 @@ class Calls(unittest.TestCase):
             save(folder, A, [*lines, told("k3", "12:06", "completed", "function_call_output"), asked("k4", "12:07", "send_message", "function_call")])
             said = friction(folder, "calls")
             self.assertEqual((total(said["rows"], "unmarked"), unmarked(said)), (3, [3]))
-            self.assertIn("3 Codex calls", start(folder, "calls", "--since", "2026-01-01", "--until", "2026-01-31").stdout)
+            self.assertIn("3 unmarked Codex calls", start(folder, "calls", "--since", "2026-01-01", "--until", "2026-01-31").stdout)
             # The note is about the calls that are asked for.
             self.assertEqual(friction(folder, "calls", "--agent", "copilot")["notes"], [])
             self.assertEqual(friction(folder, "calls", "--since", "2026-01-11", "--until", "2026-01-12")["notes"], [])

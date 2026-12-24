@@ -8,8 +8,9 @@ import unittest
 from helper import (CODEX, COPILOT, P, PROFILE, ROOT, answer, asked, begun, command, count, ended, entry, event, home, meta, opened, published, queued, record, result, rows,
                     source, start, told, typed, used)
 
-COMMANDS = ("sessions", "calls", "refusals", "tokens", "waiting", "groups")
+COMMANDS = ("sessions", "calls", "refusals", "tokens", "waiting", "groups", "report", "compare")
 JANUARY = ("--since", "2026-01-01", "--until", "2026-01-31")
+AUTUMN = ("--since", "2026-09-01", "--until", "2026-11-30")
 MARK = "ZEBRA-7731"
 TRY = """
 import socket, sys
@@ -56,6 +57,12 @@ def agents(rows):
     return {agent for row in rows for agent in row.get("agents") or [row["agent"]]}
 
 
+def ask(command, period):
+    """The command over this period. compare gets it on both sides, so each holds all sessions."""
+    span = f"{period[1]}..{period[3]}"
+    return [command, "--before", span, "--after", span] if command == "compare" else [command, *period]
+
+
 class Sandbox(unittest.TestCase):
     @source("os")
     def test_the_sandbox_refuses_the_network_and_writes(self):
@@ -73,21 +80,25 @@ class Sandbox(unittest.TestCase):
         with published() as folder:
             for command in COMMANDS:
                 for shape in ([], ["--json"]):
-                    args = [command, "--since", "2026-09-01", "--until", "2026-11-30", *shape]
+                    args = [*ask(command, AUTUMN), *shape]
                     outside, inside = start(folder, *args), start(folder, *args, inside=True)
                     self.assertEqual((inside.returncode, inside.stdout, inside.stderr), (0, outside.stdout, ""))
                     # The published sessions hold refusals in words only, and by ADR-001 these count.
                     self.assertNotIn("nothing found", outside.stdout)
-                    self.assertIn("claude", outside.stdout) if command != "sessions" or shape else None
+                    self.assertIn("claude", outside.stdout) if command != "compare" and (command != "sessions" or shape) else None
 
     @source("os")
     def test_the_output_for_all_agents_is_the_same_inside(self):
         with home(all_agents()) as folder:
             for command in COMMANDS:
-                args = [command, "--since", "2026-01-01", "--until", "2026-01-31", "--json"]
+                args = [*ask(command, JANUARY), "--json"]
                 outside, inside = start(folder, *args), start(folder, *args, inside=True)
                 self.assertEqual((inside.returncode, inside.stdout, inside.stderr), (0, outside.stdout, ""))
-                self.assertEqual(agents(json.loads(inside.stdout)["rows"]), {"claude", "copilot", "codex"}, command)
+                said = json.loads(inside.stdout)
+                # report has the rows of each command under its name. A row of compare names no agent.
+                self.assertGreater(len(said["calls" if command == "report" else "rows"]), 0, command)
+                if command != "compare":
+                    self.assertEqual(agents(said["calls" if command == "report" else "rows"]), {"claude", "copilot", "codex"}, command)
             for name in [row["id"] for row in rows(folder, "groups")]:
                 args = ["show", name, "--text", *JANUARY]
                 outside, inside = start(folder, *args), start(folder, *args, inside=True)
@@ -106,9 +117,9 @@ class Sandbox(unittest.TestCase):
 class Marker(unittest.TestCase):
     @source("ours")
     def test_no_output_holds_text_of_a_session(self):
-        # A path is a target, and targets are shown. So groups see a session whose paths are clean.
-        self.look(f"/work/shop/{MARK}.py", [name for name in COMMANDS if name != "groups"])
-        self.look("/work/shop/a.py", ["groups"])
+        # A path is a target, and targets are shown. So groups, report and compare see a session whose paths are clean.
+        self.look(f"/work/shop/{MARK}.py", [name for name in COMMANDS if name not in ("groups", "report", "compare")])
+        self.look("/work/shop/a.py", ["groups", "report", "compare"])
 
     def look(self, path, commands):
         call = {"command": f"echo {MARK}", "description": MARK, "file_path": path, "content": MARK}
@@ -135,11 +146,11 @@ class Marker(unittest.TestCase):
                 meta.write_text(words)
                 for command in commands:
                     for shape in ([], ["--json"]):
-                        done = start(folder, command, "--since", "2026-01-01", "--until", "2026-01-31", *shape)
+                        done = start(folder, *ask(command, JANUARY), *shape)
                         self.assertEqual((done.returncode, done.stderr), (0, ""))
                         self.assertNotIn(MARK, done.stdout)
                         self.assertNotIn("ZEBRA", done.stdout)
-                        self.assertIn("claude", done.stdout) if command != "sessions" or shape else None
+                        self.assertIn("claude" if command != "compare" else "shop/a.py", done.stdout) if command != "sessions" or shape else None
 
 
     @source("ours")
@@ -147,10 +158,10 @@ class Marker(unittest.TestCase):
         with home(all_agents()) as folder:
             for command in COMMANDS:
                 for shape in ([], ["--json"]):
-                    done = start(folder, command, "--since", "2026-01-01", "--until", "2026-01-31", *shape)
+                    done = start(folder, *ask(command, JANUARY), *shape)
                     self.assertEqual((done.returncode, done.stderr), (0, ""))
                     self.assertNotIn("ZEBRA", done.stdout)
-                    for agent in ("claude", "copilot", "codex"):
+                    for agent in ("claude", "copilot", "codex") if command != "compare" else ["exec"]:
                         self.assertIn(agent, done.stdout)
 
     @source("ours")

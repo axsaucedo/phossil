@@ -260,7 +260,7 @@ class Waiting(unittest.TestCase):
 class Split(unittest.TestCase):
     def parts(self, folder, *args):
         said = friction(folder, "groups", *args)
-        return {row["target"]: row["tokens"] for row in said["rows"]}, {note["error"]: note["count"] for note in said["notes"] if note["error"].startswith("OutputTokens")}
+        return {row["target"]: row["tokens"] for row in said["rows"]}, {note["error"]: note["count"] for note in said["notes"] if note["error"].startswith("output tokens")}
 
     @source("ours")
     def test_a_script_gives_its_part_to_its_calls(self):
@@ -275,12 +275,12 @@ class Split(unittest.TestCase):
         with home({P + "s1.jsonl": lines}) as folder:
             table, rest = self.parts(folder)
             self.assertEqual(table, {"WebFetch": 300, "make a": 100, "make b": 100, "REPL": 0})
-            self.assertEqual(rest, {"OutputTokensOfNoCall": 50, "OutputTokensOfCallsWithoutSignal": 107})
+            self.assertEqual(rest, {"output tokens of no call": 50, "output tokens of calls without a signal": 107})
             self.assertEqual(sum(table.values()) + sum(rest.values()), tokens(folder)["2026-01-10"][1])
             self.assertIn("estimate", start(folder, "groups", *JANUARY).stdout)
             # A call with two signals has its tokens once.
             save(folder, P + "s1.jsonl", [typed("go", "11:00"), *lines[:1], bad("t1"), bad("t2"), typed("no", "12:20")])
-            self.assertEqual(self.parts(folder), ({"WebFetch": 300, "REPL": 300}, {"OutputTokensOfNoCall": 0, "OutputTokensOfCallsWithoutSignal": 0}))
+            self.assertEqual(self.parts(folder), ({"WebFetch": 300, "REPL": 300}, {"output tokens of no call": 0, "output tokens of calls without a signal": 0}))
 
     @source("ours")
     def test_the_other_agents(self):
@@ -291,8 +291,8 @@ class Split(unittest.TestCase):
                  command("e2", "12:02", run="make b"), told("k1", "12:03"), count("12:03", (1, 60, 0, 0), (1, 60, 0, 0)), asked("k2", "12:04", "send_message", "function_call"),
                  count("12:05", (1, 40, 0, 0), (2, 100, 0, 0)), entry("turn_context", "12:06", turn_id="y", cwd="/work/shop"), count("12:06", (1, 9, 0, 0), (3, 109, 0, 0))]
         with home({ONE: copilot, A: codex}) as folder:
-            self.assertEqual(self.parts(folder, "--agent", "copilot"), ({"shop/a": 50}, {"OutputTokensOfNoCall": 11, "OutputTokensOfCallsWithoutSignal": 50}))
-            self.assertEqual(self.parts(folder, "--agent", "codex"), ({"make a": 25}, {"OutputTokensOfNoCall": 9, "OutputTokensOfCallsWithoutSignal": 75}))
+            self.assertEqual(self.parts(folder, "--agent", "copilot"), ({"shop/a": 50}, {"output tokens of no call": 11, "output tokens of calls without a signal": 50}))
+            self.assertEqual(self.parts(folder, "--agent", "codex"), ({"make a": 25}, {"output tokens of no call": 9, "output tokens of calls without a signal": 75}))
 
 
 class Targets(unittest.TestCase):

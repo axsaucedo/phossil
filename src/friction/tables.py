@@ -90,6 +90,24 @@ def groups(signals, share):
     return sorted(rows, key=lambda row: (-row["sessions"], -row["events"], row["target"], row["kind"]))
 
 
+def main_sessions(sessions, calls):
+    """How many there are. A call can be in a project that its session is not listed under."""
+    return len({(one.agent, one.main) for one in [*sessions, *calls] if one.main})
+
+
+def compare(before, after):
+    """Each side is its signals and its number of main sessions."""
+    sides = []
+    for signals, number in (before, after):
+        sides.append(collections.defaultdict(lambda: {"sessions": 0, "events": 0, "per_100": 0.0}))
+        for key, mine in by_group(signals).items():
+            sessions = len({(one.call.agent, one.main) for one in mine})
+            sides[-1][key] = {"sessions": sessions, "events": len(mine), "per_100": 100 * sessions / number}
+    rows = [{"id": group_id(*key), "kind": key[0], "target": key[1], "before": sides[0][key], "after": sides[1][key]} for key in {**sides[0], **sides[1]}]
+    # Equal changes can differ in the last digit of a float.
+    return sorted(rows, key=lambda row: (-round(abs(row["after"]["per_100"] - row["before"]["per_100"]), 9), row["target"], row["kind"]))
+
+
 def show(signals, names):
     """The signals of the groups with these ids."""
     return [one for key, mine in by_group(signals).items() if group_id(*key) in names for one in mine]
