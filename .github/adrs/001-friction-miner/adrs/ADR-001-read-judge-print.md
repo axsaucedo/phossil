@@ -30,7 +30,7 @@ The first row that fits decides. A Codex `exec` script and the commands it ran a
 
 **Names.** A session is its id. A subagent is a session of its own whose `parent` is the session that started it. The project is the last folder of the working directory of the record; for a path inside `.github/worktrees` or `.claude/worktrees` it is the repository. `file` is relative to `--home`.
 
-**Reading details.** `week` and `day` are `YYYY-MM-DD`. Times are ISO with an offset. Lines count from 1, blank ones too. The id of a Claude Code subagent is its file name without `agent-`. A session is listed when any of its records falls in the period. If two files start at the same time, the one whose last record is older counts as the original. Records that can't be read are listed in `notes` by file, line and error type. A note about something else has no file or line, a fixed name as its `error`, and a `count`, such as `UnmarkedCodexCalls`. That one is large, since a Codex script that ended says nothing about the work in it; its commands are marked. A refusal with nobody there to ask is by `nobody`. A Copilot permission that was cancelled is no refusal.
+**Reading details.** `week` and `day` are `YYYY-MM-DD`. Times are ISO with an offset. Lines count from 1, blank ones too. The id of a Claude Code subagent is its file name without `agent-`. A session is listed when any of its records falls in the period. If two files start at the same time, the one whose last record is older counts as the original. Records that can't be read are listed in `notes` by file, line and error type. A note about something else has no file or line, a fixed name in plain words as its `error`, and a `count`: `unmarked Codex calls`, `output tokens of no call`, `output tokens of calls without a signal`. That one is large, since a Codex script that ended says nothing about the work in it; its commands are marked. A refusal with nobody there to ask is by `nobody`. A Copilot permission that was cancelled is no refusal.
 
 ## Tokens
 
@@ -59,6 +59,10 @@ An answer counts once, and its tokens are split equally over its calls. When a c
 
 A group is a kind (`shell`, `edit`, `read`, `tool`) and a target, over all agents and sessions. Its signals and causes are columns, not groups of their own. It is ranked by sessions, then by events, then by name. Waiting without a more telling target goes to a group of kind `waiting` named after its kind of waiting. Here a session is a main session together with its subagents. `events` counts signals, so a call with two signals counts twice; hours and tokens count each call once. The id is the first 8 characters of the SHA-256 of kind and target joined by a tab.
 
+**The page of `report`** lists first the groups that have a signal other than `waiting`, in the order of `groups`, each with its id so that `show` can follow. Waiting has its own part, by kind and hours. Seven of ten events on real sessions are waits, and they would hide the rest. `groups` and all JSON stay complete.
+
+**`compare`** puts the largest change of per_100 first, whichever way it goes. `--days`, `--since` and `--until` do not go with it and end with exit code 2.
+
 **Targets are safe short names.** For a shell command: the program that does the work, without its folder. Of several in a row it is the last that is not a helper such as `cd`, `echo` or `sleep`. What only starts another program is skipped: `sudo`, `time`, `timeout 60`, `env`, and `bash -c`, whose text is read as a command. Options before the second word are skipped with their values, so `git -C DIR push` is `git push`. A sleep loop, or a command of helpers alone, has no telling target. Variables, options, arguments, and the parts after a pipe are dropped. A second word is added only for programs on a fixed list (`git`, `make`, `go`, `docker` and the like) and only if it is a plain lower-case word. A program with any other sign in its name is `other`. For a file: the project and the path inside it, or `outside` when it is elsewhere. In a worktree the path starts at the worktree, so all checkouts of a project share a group. For the rest: the name of the tool.
 
 ## Commands
@@ -74,7 +78,7 @@ Options for all, before or after the command: `--home DIR` (default: the home fo
 | 8 | `tokens` | agent, day, input, output, cache_write, cache_read |
 | 4, 6, 7, 8 | `groups [--signal NAME]` | id, kind, target, sessions, events, signals, causes, agents, projects, hours, tokens, evidence |
 | 9 | `show ID [--text]` | signal, session, file, line, and with `--text` text |
-| 10 | `compare --before A..B --after C..D` | id, kind, target, before, after: each sessions, events and per_100 (sessions with the group per 100 main sessions of the period); a side without the group holds zeros |
+| 10 | `compare --before A..B --after C..D`, days, inclusive | id, kind, target, before, after: each sessions, events and per_100 (sessions with the group per 100 main sessions of the period); a side without the group holds zeros |
 | 11 | `report` | at most 60 lines; with `--json` an object with `period`, `notes` and the rows of each command above under its name, except `show` and `compare` |
 
 JSON is one object with `period`, `rows` and `notes`. `signals` and `causes` map a name to a count, `evidence` is a list of file and line, at most five; `show` lists all, with the id of the subagent where it was one. A wrong argument ends with exit code 2, and so do `--days` together with `--since`, a `--since` after `--until`, and a `--home` that does not exist; an unknown id with 1.
