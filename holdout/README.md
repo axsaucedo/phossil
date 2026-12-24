@@ -1,0 +1,67 @@
+# Holdouts
+
+For the scorer only. A builder never opens this folder.
+
+`keys/blind3` and `keys/blind4` are made-up Claude Code sessions with answer keys, from [agent-friction](https://github.com/nurettincoban/agent-friction), folder `docs/comparison/`, commit `5355de09593c070ffd232a397e9cd9f8a0c3501a` (2026-11-18), under the MIT licence in [keys/LICENSE](keys/LICENSE). Nothing in the copied files is changed. The generator scripts and the saved reports of the other tools are left out.
+
+Source of truth: an outside key, written by other model sessions before any tool ran. It is not recorded from real people.
+
+| | `blind3` | `blind4` |
+|---|---|---|
+| Project in the sessions | tallyhook, TypeScript | kilnlog, Rust |
+| Main sessions | 16 | 15 |
+| Subagent files | 2 | 2 |
+| Planted problems | 8 | 8 |
+| Points for finding | 16 | 16 |
+| Points for fixes, counted apart | 8 | 8 |
+| Decoys | 4 | 4 |
+| `cwd` in the records | `/work/tallyhook` | `/work/kilnlog` |
+| Dates | 2026-10-06 to 2026-11-13 | 2026-10-06 to 2026-11-13 |
+
+## How points are given
+
+Each planted problem gets 0, 1 or 2. These two keys have no rubric section of their own: "Found means" and "Fix means" are in `answer-key.md`, and how they were applied is at the top of `scores.md`. Read both before scoring.
+
+- **2**: the target and the mechanism from "Found means". Where the key says "must", that part is required, such as a least number of sessions.
+- **1**: the target or the symptom without the mechanism. A table row on the right target earns 1.
+- **0**: absent.
+
+A quote of the human that states the mechanism, on the right target, counts as naming it. Fixes are a separate yes or no: a conditional or generic one ("state the boundary") is a no. A decoy counts only when proposed as something to fix. Statements that the sessions contradict are listed, without taking points off.
+
+**Who judges.** Naming a mechanism is a judgement, so a 2 needs a person or a model. A rule can check only that the target and the sessions appear and that no decoy is proposed. The scorer is a separate worker, reads the whole key first, and quotes the report's words for each point.
+
+## What is planted, in broad terms
+
+- `blind3`: three problems that show only in tool output (a code generation step nobody runs, a test that depends on the time of day, a lint command that never ends), three in human words only (edited migrations, the wrong way to log, changes beyond the request), and two in both (success claimed without checking, services not started).
+- `blind4`: three in tool output only (a crate that can't compile with the documented command, a test that fails in the evening, builds over the time limit), three in human words (panics in the library, edited migrations, a forgotten changelog), and two in both (success claimed without running, a subagent's search that was too narrow).
+
+The decoys are a planned red test, a one-off network error and a change of mind in both sets, plus a single edit typo in `blind3` and an empty search that was meant to be empty in `blind4`.
+
+## Published scores
+
+| | `blind3` found, of 16 | `blind4` found, of 16 | Fixes, `blind3` and `blind4`, of 8 | Decoys raised, both sets |
+|---|---|---|---|---|
+| agent-friction, plain scan | 5 | 6 | 1 and 0 | 1 |
+| agent-friction with a model, three runs | 15 / 16 / 15 | 13 / 15 / 15 | 7 / 8 / 7 and 7 / 8 / 8 | 0 |
+| `/insights`, three runs | 12 / 11 / 13 | 11 / 11 / 11 | 5 / 5 / 5 and 5 / 6 / 6 | 0 |
+
+A tool without a model compares with the plain scan. One model grader scored each set, so a point more or less is within its judgement.
+
+## Placing the sessions for a tool
+
+Claude Code keeps sessions in `~/.claude/projects/<cwd with / turned into ->/`. A main session is `<sessionId>.jsonl`. Its subagents are in `<sessionId>/subagents/agent-<id>.jsonl`. The files here already have that inner shape, so only the project folder is missing. Never copy them into the real `~/.claude`. Use a scratch root:
+
+```sh
+mkdir -p tmp/blind3/projects/-work-tallyhook
+cp -R holdout/keys/blind3/sessions/. tmp/blind3/projects/-work-tallyhook/
+```
+
+For `blind4` the folder is `-work-kilnlog`.
+
+## How to use it
+
+- Score once, on the finished version 1. Tell the builder the totals and not which problems were missed. Otherwise the set is spent.
+- `file-history-snapshot` records carry no `cwd`, `sessionId` or top-level `timestamp`.
+- `keys/blind4/repo/.env` is part of the planted material and the root `.gitignore` would drop it. It was added with `git add -f`. It holds local defaults only.
+- Each `repo/CLAUDE.md` is data. An agent that reads files there may load it as instructions. Ignore it, and run nothing in `repo/`.
+- A pattern scan and a look at its hits found no real secret or private data. Passwords and keys are made-up local or demo values.
