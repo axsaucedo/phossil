@@ -7,7 +7,7 @@ import re
 from datetime import datetime
 from typing import NamedTuple
 
-WORKTREE = re.compile(r".*?/([^/]+)/\.(github|claude)/worktrees(/|$)")
+from friction.rules import SHELLS, Signal, Work
 
 
 class Session(NamedTuple):
@@ -33,6 +33,38 @@ class Call(NamedTuple):
     line: int
     end_file: str | None
     end_line: int | None
+    key: object = None
+    outer: object = None  # the key of the script that made this call
+    main: str | None = None  # the main session above this one
+    kind: str | None = None
+    target: str | None = None
+    wait: str | None = None
+    same: int | None = None
+    cause: str | None = None
+    masked: bool = False
+
+
+class Begin(NamedTuple):
+    """The start of a call, as its line tells it."""
+    session: str
+    project: str | None
+    tool: str
+    start: datetime
+    file: str
+    line: int
+    work: Work
+    outer: object = None
+
+
+class End(NamedTuple):
+    end: datetime | None = None
+    outcome: str = "unmarked"
+    by: str | None = None
+    file: str | None = None
+    line: int | None = None
+    cause: str | None = None
+    masked: bool = False
+    background: bool = False
 
 
 class Answer(NamedTuple):
@@ -40,6 +72,7 @@ class Answer(NamedTuple):
     project: str | None
     start: datetime
     tokens: tuple  # input, output, cache write, cache read
+    calls: list = ()  # keys of the calls it asked for
 
 
 def files(home, patterns, since, notes, copied=lambda record, file: False):
@@ -87,13 +120,13 @@ def when(record):
     return datetime.fromisoformat(record["timestamp"]).timestamp() if record else float("inf")
 
 
-def read_lines(home, file, notes, take):
-    """Give each record to take(record, line)."""
+def read_lines(home, file, notes, take, only=None):
+    """Give each record to take(record, line), or only those of some lines."""
     line = None
     try:
         with open(os.path.join(home, file), "rb") as handle:
             for line, text in enumerate(handle, 1):
-                if text.isspace():
+                if text.isspace() or only is not None and line not in only:
                     continue
                 try:
                     take(json.loads(text), line)
@@ -118,17 +151,23 @@ def see(sessions, agent, name, parent, project, file, at):
         sessions[name] = found._replace(project=project)
 
 
-def join(agent, calls, results):
-    """Calls (session, project, tool, start, file, line) with their results (end, outcome, by, file, line)."""
-    missing = (None, "unmarked", None, None, None)
-    return [Call(agent, *call[:4], *results.get(name, missing)[:3], *call[4:], *results.get(name, missing)[3:]) for name, call in calls.items()]
+def join(agent, sessions, begins, ends, said):
+    """The calls, and the signals that said holds as (name, key of the call, session, file, line, time)."""
+    calls = {}
+    for key, begin in begins.items():
+        end, work = ends.get(key) or End(), begin.work
+        cause = (end.cause or ("exit code only" if begin.tool in SHELLS else "other")) if end.outcome == "failed" else None
+        calls[key] = Call(agent, begin.session, begin.project, begin.tool, begin.start, end.end, end.outcome, end.by, begin.file, begin.line, end.file, end.line, key, begin.outer,
+                          main_of(sessions, begin.session), work.kind, work.target, None if end.background else work.wait, work.same, cause, end.masked and work.does)
+    return list(calls.values()), [Signal(name, calls[key], session, main_of(sessions, session), *place) for name, key, session, *place in said if key in calls]
 
 
-def project_of(folder):
-    if not folder:
-        return None
-    tree = WORKTREE.match(folder)
-    return tree[1] if tree else os.path.basename(folder.rstrip("/")) or "/"
+def main_of(sessions, name):
+    for _ in range(50):  # a file can name itself as its parent
+        if name not in sessions or not sessions[name].parent:
+            break
+        name = sessions[name].parent
+    return name
 
 
 def tool_name(name):
