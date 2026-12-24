@@ -5,11 +5,10 @@ import json
 import os
 import sys
 
-from friction.read import claude
+from friction.read import claude, codex, copilot
 from friction.tables import COMMANDS
 
-AGENTS = ("claude", "copilot", "codex")
-READERS = {"claude": claude.read}
+READERS = {"claude": claude.read, "copilot": copilot.read, "codex": codex.read}
 SHOWN = 30
 
 
@@ -31,7 +30,7 @@ def options(args):
     parser.add_argument("--since", type=day, help="first day; --days is not used then")
     parser.add_argument("--until", type=day, default=datetime.date.today(), help="last day, inclusive (today)")
     parser.add_argument("--days", type=positive, default=14, help="number of days that end with --until (14)")
-    parser.add_argument("--agent", choices=AGENTS)
+    parser.add_argument("--agent", choices=READERS)
     parser.add_argument("--project")
     parser.add_argument("--json", action="store_true")
     chosen = parser.parse_args(args)
@@ -60,6 +59,9 @@ def main(args=None):
     sessions = [one for one in sessions if mine(one) and any(since <= day <= until for day in one.days)]
     calls = [one for one in calls if mine(one) and since <= one.start.date() <= until]
     answers = [one for one in answers if mine(one) and since <= one.start.date() <= until]
+    unmarked = sum(call.agent == "codex" and call.outcome == "unmarked" for call in calls)
+    if unmarked:
+        notes.append({"file": None, "line": None, "error": "UnmarkedCodexCalls", "count": unmarked})
     rows = COMMANDS[chosen.command](sessions, calls, answers)
     try:
         if chosen.json:
@@ -85,6 +87,10 @@ def show(rows, notes):
             print("  ".join(text.rjust(width) if name in sums else text.ljust(width) for name, text, width in zip(names, line, widths)).rstrip())
         if len(rows) > SHOWN:
             print(f"{len(rows) - SHOWN} more rows, see --json")
+    for note in notes:
+        if "count" in note:
+            print(f"{note['count']:,} Codex calls carry no mark of how they ended")
+    notes = [note for note in notes if "count" not in note]
     if notes:
         print(f"{len(notes)} records could not be read:")
         for note in notes[:5]:

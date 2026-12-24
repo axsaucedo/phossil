@@ -6,7 +6,7 @@ OUTCOMES = ("ok", "failed", "refused", "stopped", "not_run", "unmarked")
 
 
 def sessions(found, calls, answers):
-    count = collections.Counter((call.agent, call.session) for call in calls)
+    count = collections.Counter((call.agent, call.session) for call in calls if call.tool)
     return [{"agent": one.agent, "session": one.id, "parent": one.parent, "project": one.project,
              "start": one.times[0].isoformat(timespec="seconds"), "end": one.times[1].isoformat(timespec="seconds"),
              "calls": count[one.agent, one.id], "file": one.file} for one in sorted(found, key=lambda one: (one.times[0], one.id), reverse=True)]
@@ -15,6 +15,8 @@ def sessions(found, calls, answers):
 def calls(found, calls, answers):
     table = collections.defaultdict(collections.Counter)
     for call in calls:
+        if not call.tool:
+            continue  # a refusal that names no call
         monday = call.start.date() - datetime.timedelta(days=call.start.weekday())
         table[call.agent, call.project, call.tool, str(monday)][call.outcome] += 1
     rows = [{**dict(zip(("agent", "project", "tool", "week"), key)), "calls": count.total(), **{name: count[name] for name in OUTCOMES}}

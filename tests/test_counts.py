@@ -165,6 +165,20 @@ class Calls(unittest.TestCase):
             self.assertEqual({row["by"]: row["count"] for row in rows(folder, "refusals")}["rule"], 2)
 
     @source("ours")
+    def test_an_older_file_says_the_no_of_the_owner_in_words(self):
+        said = ["The user doesn't want to proceed with this tool use. The tool use was rejected", "The user doesn't want to take this action right now. STOP"]
+        ended = [(text, True) for text in said] + [(said[0], False), ("Exit code 1\n" + said[0], True), ("The user is not here", True)]
+        lines = [answer("12:00", calls=[(f"t{n}", "Bash") for n in range(len(ended))])] + [result(f"t{n}", "12:01", text, error=flag) for n, (text, flag) in enumerate(ended)]
+        with home({P + "s1.jsonl": lines}) as folder:
+            (row,) = rows(folder, "calls")
+            self.assertEqual([row[name] for name in ("calls", "ok", "failed", "refused")], [5, 1, 2, 2])
+            self.assertEqual([(row["by"], row["count"]) for row in rows(folder, "refusals")], [("owner", 2)])
+            # A newer file has the field, and the field decides.
+            save(folder, P + "s1.jsonl", [*lines, answer("12:02", calls=[("t9", "Bash")]), result("t9", "12:03", said[0], error=True, denial="interrupted")])
+            (row,) = rows(folder, "calls")
+            self.assertEqual([row[name] for name in ("calls", "refused", "stopped")], [6, 2, 1])
+
+    @source("ours")
     def test_calls_made_inside_a_script_count_and_cost_nothing_more(self):
         inner = dict(message={"model": "<synthetic>"}, ranByToolUseId="t1")
         lines = [answer("12:00", (10, 100, 0, 0), [("t1", "REPL")]),

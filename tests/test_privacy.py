@@ -5,7 +5,8 @@ import subprocess
 import sys
 import unittest
 
-from helper import P, PROFILE, ROOT, answer, home, published, record, result, source, start, typed
+from helper import (CODEX, COPILOT, P, PROFILE, ROOT, answer, asked, begun, command, count, ended, entry, event, home, meta, opened, published, record, result, source,
+                    start, told, typed, used)
 
 COMMANDS = ("sessions", "calls", "refusals", "tokens")
 MARK = "ZEBRA-7731"
@@ -18,6 +19,32 @@ for name, act in (("connect", lambda: socket.create_connection(("127.0.0.1", int
     except PermissionError:
         print(name, "refused")
 """
+
+
+def all_agents():
+    """A session of each agent with marker text in every field that can hold text. Each has a call, a refusal and tokens."""
+    text, words = {"content": MARK, "detailedContent": MARK}, {"command": MARK, "description": MARK, "path": f"/work/shop/{MARK}.py"}
+    copilot = [opened("one", "12:00"), event("user.message", "12:00", content=MARK, transformedContent=MARK, attachments=[{"path": MARK}]),
+               event("assistant.message", "12:01", content=MARK, reasoningText=MARK, toolRequests=[{"toolCallId": "c1", "name": "bash", "arguments": words}]),
+               begun("c1", "12:01", "bash", arguments=words, toolTitle=MARK), ended("c1", "12:02", code=1, result=text),
+               begun("c2", "12:01", MARK + " x", arguments=MARK), ended("c2", "12:02", success=False, error={"code": "failure", "message": MARK}),
+               event("subagent.started", "12:03", MARK.lower().replace("zebra", "agent"), toolCallId="c1", agentName=MARK, agentDescription=MARK, agentDisplayName=MARK),
+               event("permission.requested", "12:03", requestId="r", permissionRequest={"intention": MARK, "fullCommandText": MARK}, promptRequest=MARK),
+               event("permission.completed", "12:03", requestId="r", result={"kind": "denied-interactively-by-user", "feedback": MARK}),
+               event("permission.completed", "12:03", requestId="r", result={"kind": "denied-" + MARK}),
+               event("session.title_changed", "12:04", title=MARK), event("abort", "12:04", reason=MARK), used("12:05", (1, 2, 3, 4)),
+               event("session.usage_record", "12:05", usage=MARK), event("tool.execution_start", "12:05", toolCallId={MARK: MARK}, toolName=MARK),
+               event("session.shutdown", "12:06", modelMetrics={MARK: MARK}, errorReason=MARK), f'{{"type":"{MARK}\n'.encode(), f'"{MARK}"\n'.encode()]
+    codex = [meta("a", "12:00"), entry("response_item", "12:00", type="message", role="user", content=[{"type": "input_text", "text": MARK}]),
+             entry("turn_context", "12:00", cwd="/work/shop", summary=MARK, user_instructions=MARK), asked("k1", "12:01", input=MARK), told("k1", "12:02", f"Script failed {MARK}"),
+             asked("k2", "12:01", MARK + " x", "function_call", arguments=MARK), told("k2", "12:02", MARK, "function_call_output"),
+             command("exec-1", "12:01", "failed", 1, MARK), command("exec-2", "12:01", "declined", -1, f"rejected by user {MARK}"), command("exec-3", "12:01", MARK, 1, MARK),
+             entry("event_msg", "12:03", type="item_completed", item={"type": "UserMessage", "id": "i", "content": [{"text": MARK}]}),
+             entry("event_msg", "12:03", type="turn_aborted", reason=MARK), count("12:04", (1, 2, 0, 3), (1, 2, 0, 3)),
+             entry("event_msg", "12:04", type="token_count", info=MARK), entry("compacted", "12:05", message=MARK, replacement_history=[MARK]),
+             entry("turn_context", "12:05", cwd={MARK: MARK}), {**asked("k3", "12:05"), "timestamp": MARK}, f'{{"type":"{MARK}\n'.encode(), MARK.encode()]
+    claude = [answer("12:00", (1, 2, 3, 4), [("t1", "Bash")]), result("t1", "12:01", MARK, error=True, denial="user-rejected")]
+    return {P + "s1.jsonl": claude, COPILOT + "one/events.jsonl": copilot, CODEX + "a.jsonl": codex}
 
 
 class Sandbox(unittest.TestCase):
@@ -40,8 +67,18 @@ class Sandbox(unittest.TestCase):
                     args = [command, "--since", "2026-09-01", "--until", "2026-11-30", *shape]
                     outside, inside = start(folder, *args), start(folder, *args, inside=True)
                     self.assertEqual((inside.returncode, inside.stdout, inside.stderr), (0, outside.stdout, ""))
-                    # The published sessions hold no refusal that the agent marked as one.
-                    self.assertEqual("nothing found" in outside.stdout, command == "refusals" and not shape)
+                    # The published sessions hold refusals in words only, and by ADR-001 these count.
+                    self.assertNotIn("nothing found", outside.stdout)
+                    self.assertIn("claude", outside.stdout) if command != "sessions" or shape else None
+
+    @source("os")
+    def test_the_output_for_all_agents_is_the_same_inside(self):
+        with home(all_agents()) as folder:
+            for command in COMMANDS:
+                args = [command, "--since", "2026-01-01", "--until", "2026-01-31", "--json"]
+                outside, inside = start(folder, *args), start(folder, *args, inside=True)
+                self.assertEqual((inside.returncode, inside.stdout, inside.stderr), (0, outside.stdout, ""))
+                self.assertEqual({row["agent"] for row in json.loads(inside.stdout)["rows"]}, {"claude", "copilot", "codex"}, command)
 
     @source("os")
     def test_make_run_works_and_is_inside(self):
@@ -85,6 +122,18 @@ class Marker(unittest.TestCase):
                         self.assertNotIn(MARK, done.stdout)
                         self.assertNotIn("ZEBRA", done.stdout)
                         self.assertIn("claude", done.stdout) if command != "sessions" or shape else None
+
+
+    @source("ours")
+    def test_no_output_holds_text_of_the_other_agents(self):
+        with home(all_agents()) as folder:
+            for command in COMMANDS:
+                for shape in ([], ["--json"]):
+                    done = start(folder, command, "--since", "2026-01-01", "--until", "2026-01-31", *shape)
+                    self.assertEqual((done.returncode, done.stderr), (0, ""))
+                    self.assertNotIn("ZEBRA", done.stdout)
+                    for agent in ("claude", "copilot", "codex"):
+                        self.assertIn(agent, done.stdout)
 
 
 class Lint(unittest.TestCase):

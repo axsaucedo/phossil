@@ -1,16 +1,16 @@
 """Claude Code: ~/.claude/projects/<folder>/<session>.jsonl, with subagents below <session>/subagents/."""
-import collections
 import json
 import os
 import re
 from datetime import datetime
 
-from friction.read import Answer, Call, Session
+from friction.read import Answer, files, join, note, project_of, read_lines, see, tool_name
 
 REFUSED = {"permission-rule": "rule", "automode-blocked": "classifier", "automode-unavailable": "nobody", "user-rejected": "owner"}
 STOPPED = ("interrupted", "cancelled")
+# Files from before toolDenialKind have only the sentence that the program writes.
+OWNER = re.compile(r"\s*The user doesn't want to (proceed|take this action)")
 NOT_RUN = re.compile(r"\s*(<tool_use_error>)?\s*(This call has not run|This code was not run|Blocked)")
-WORKTREE = re.compile(r".*?/([^/]+)/\.(github|claude)/worktrees(/|$)")
 USAGE = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 
 
@@ -18,7 +18,7 @@ def read(home, since, notes):
     """Sessions, calls and answers of the files changed since then. What can't be read goes to notes."""
     sessions, calls, results, answers, seen = {}, {}, {}, {}, set()
 
-    def take(record, file, line, session, parent):
+    def take(record, line):
         talk = record.get("type") in ("user", "assistant")
         if not talk and not record.get("timestamp"):
             return
@@ -34,11 +34,7 @@ def read(home, since, notes):
         size, key = sum(tokens), (message.get("id") or uuid, record.get("requestId"))
         copy, known = uuid in seen, answers.get(key)
 
-        found = sessions.setdefault(session, Session("claude", session, parent, project, file, [at, at], set()))
-        found.times[:] = min(at, found.times[0]), max(at, found.times[1])
-        found.days.add(at.date())
-        if not found.project:
-            sessions[session] = found._replace(project=project)
+        see(sessions, "claude", session, parent, project, file, at)
         if copy:
             return
         if uuid:
@@ -51,92 +47,36 @@ def read(home, since, notes):
         if size > (sum(known.tokens) if known else 0):
             answers[key] = Answer("claude", project, at, tokens)
 
-    for path, session, parent in files(home, since, notes):
-        file, line = os.path.relpath(path, home), None
+    for file in files(home, [".claude/projects/**/*.jsonl"], since, notes, copied):
+        session, parent = names(home, file, notes)
+        read_lines(home, file, notes, take)
+    return list(sessions.values()), join("claude", calls, results), list(answers.values())
+
+
+def main_session(file):
+    """The session whose folder holds this file of a subagent, or None."""
+    parts = file.split(os.sep)
+    return parts[3] if "subagents" in parts else None
+
+
+def copied(record, file):
+    own = main_session(file) or os.path.basename(file)[:-6]
+    return "forkedFrom" in record or record.get("sessionId", own) != own
+
+
+def names(home, file, notes):
+    """(session, parent) of a file."""
+    session, above = os.path.basename(file)[:-6], main_session(file)
+    if above:
+        session, about = session.removeprefix("agent-"), file[:-6] + ".meta.json"
         try:
-            with open(path, "rb") as handle:
-                for line, text in enumerate(handle, 1):
-                    if text.isspace():
-                        continue
-                    try:
-                        take(json.loads(text), file, line, session, parent)
-                    # One strange record must not stop the count. Its message can quote the record, so only the type is kept.
-                    except Exception as error:
-                        notes.append({"file": file, "line": line, "error": type(error).__name__})
-        except OSError as error:
-            notes.append({"file": file, "line": line, "error": type(error).__name__})
-
-    missing = (None, "unmarked", None, None, None)
-    joined = []
-    for name, (session, project, tool, start, file, line) in calls.items():
-        end, how, by, end_file, end_line = results.get(name, missing)
-        joined.append(Call("claude", session, project, tool, start, end, how, by, file, line, end_file, end_line))
-    return list(sessions.values()), joined, list(answers.values())
-
-
-def files(home, since, notes):
-    """(path, session, parent), ordered by the time of the first record. Of files that start together, the first to end is the origin."""
-    root, found = os.path.join(home, ".claude", "projects"), []
-    for folder, _, names in os.walk(root):
-        for name in names:
-            path = os.path.join(folder, name)
-            try:
-                if name.endswith(".jsonl") and os.path.getmtime(path) >= since.timestamp():
-                    parts = os.path.relpath(path, root).split(os.sep)
-                    above = parts[1] if "subagents" in parts else None
-                    with open(path, "rb") as handle:
-                        found.append((*first_record(handle, above or name[:-6]), path, above))
-            except OSError as error:
-                notes.append({"file": os.path.relpath(path, home), "line": None, "error": type(error).__name__})
-    starts = collections.Counter(start for start, *_ in found)
-
-    def order(one):
-        start, copied, path, above = one
-        if starts[start] == 1:
-            return (start,)
-        try:
-            with open(path, "rb") as handle:
-                end, _ = first_record(reversed(handle.readlines()), None)
-        except OSError:
-            return (start,)  # deleted since; read() tells of it
-        # Whole copies end together too. Then the one that names another session is the copy.
-        return start, end, copied, path
-
-    for *_, path, above in sorted(found, key=order):
-        session = os.path.basename(path)[:-6]
-        if above:
-            session = session.removeprefix("agent-")
-            try:
-                with open(path[:-6] + ".meta.json", "rb") as handle:
-                    above = json.load(handle).get("parentAgentId") or above
-            except FileNotFoundError:
-                pass
-            except Exception as error:
-                notes.append({"file": os.path.relpath(path[:-6] + ".meta.json", home), "line": None, "error": type(error).__name__})
-        yield path, session, above
-
-
-def first_record(lines, own):
-    """(time, names another session) of the first record with a time."""
-    for text in lines:
-        try:
-            record = json.loads(text)
-            if record.get("timestamp"):
-                return datetime.fromisoformat(record["timestamp"]).timestamp(), "forkedFrom" in record or record.get("sessionId", own) != own
-        except Exception:
-            continue  # read() meets this line again and tells of it
-    return float("inf"), False
-
-
-def project_of(folder):
-    if not folder:
-        return None
-    tree = WORKTREE.match(folder)
-    return tree[1] if tree else os.path.basename(folder.rstrip("/")) or "/"
-
-
-def tool_name(name):
-    return name if re.fullmatch(r"[\w.:-]{1,200}", name) else "other"
+            with open(os.path.join(home, about), "rb") as handle:
+                above = json.load(handle).get("parentAgentId") or above
+        except FileNotFoundError:
+            pass
+        except Exception as error:
+            notes.append(note(about, None, error))
+    return session, above
 
 
 def outcome(block, denial):
@@ -150,4 +90,6 @@ def outcome(block, denial):
     text = block.get("content")
     if isinstance(text, list):
         text = next((part["text"] for part in text if part.get("type") == "text"), "")
+    if OWNER.match(text or ""):
+        return "refused", "owner"
     return "not_run" if NOT_RUN.match(text or "") else "failed", None

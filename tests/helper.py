@@ -1,5 +1,6 @@
-"""Made-up Claude Code sessions, and the programs that the checks start."""
+"""Made-up sessions of all three agents, and the programs that the checks start."""
 import contextlib
+import datetime
 import itertools
 import json
 import os
@@ -13,6 +14,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 KEYS = ROOT / "tests/keys"
 PROFILE = ROOT / "friction.sb"
 P = "-work-shop/"
+COPILOT = ".copilot/session-state/"
+CODEX = ".codex/sessions/2026/01/10/rollout-2026-01-10T12-00-00-"
 FIELDS = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 numbers = itertools.count(1)
 
@@ -25,11 +28,14 @@ def source(name):
     return mark
 
 
-def record(kind, content, at, session="s1", cwd="/work/shop", **more):
+def utc(at):
     # A time without a date is on 2026-01-10, a Saturday. All times are UTC.
-    at = at if "T" in at else f"2026-01-10T{at}:00.000Z"
+    return at if "T" in at else f"2026-01-10T{at}:00.000Z"
+
+
+def record(kind, content, at, session="s1", cwd="/work/shop", **more):
     message = {"role": kind, "content": content, **more.pop("message", {})}
-    return {"type": kind, "uuid": f"u{next(numbers)}", "timestamp": at, "sessionId": session, "cwd": cwd, "version": "2.1.0",
+    return {"type": kind, "uuid": f"u{next(numbers)}", "timestamp": utc(at), "sessionId": session, "cwd": cwd, "version": "2.1.0",
             "isSidechain": False, "message": message, **more}
 
 
@@ -52,9 +58,78 @@ def result(call, at, text="fine", error=False, denial=None, **more):
     return record("user", [block], at, **more)
 
 
+def event(kind, at, agent=None, **data):
+    """One record of Copilot. agent is the id of a subagent."""
+    return {"type": kind, "id": f"e{next(numbers)}", "parentId": None, "timestamp": utc(at), "data": data, **({"agentId": agent} if agent else {})}
+
+
+def opened(session, at, cwd="/work/shop"):
+    return event("session.start", at, sessionId=session, version=1, context={"cwd": cwd})
+
+
+def begun(call, at, tool="bash", agent=None, **data):
+    return event("tool.execution_start", at, agent, toolCallId=call, toolName=tool, **{"arguments": {}, **data})
+
+
+def ended(call, at, success=True, code=None, agent=None, **data):
+    shell = {} if code is None else {"shellExecution": {"exitCode": code}}
+    return event("tool.execution_complete", at, agent, toolCallId=call, success=success, **shell, **data)
+
+
+def spent(use):
+    # In Copilot the input holds what came from the cache and what went to it.
+    return {"inputTokens": use[0] + use[2] + use[3], "outputTokens": use[1], "cacheWriteTokens": use[2], "cacheReadTokens": use[3], "reasoningTokens": 0}
+
+
+def used(at, use, agent=None):
+    return event("session.usage_record", at, agent, usage={"model": "gpt-5.1", **spent(use)})
+
+
+def closed(at, **models):
+    """A closing. Its totals run on from the start of the session."""
+    return event("session.shutdown", at, shutdownType="routine", modelMetrics={name: {"requests": {"count": 1, "cost": 0}, "usage": spent(use)} for name, use in models.items()})
+
+
+def entry(kind, at, **payload):
+    """One record of Codex."""
+    return {"timestamp": utc(at), "type": kind, "payload": payload}
+
+
+def meta(session, at, parent=None, cwd="/work/shop"):
+    link = {"parent_thread_id": parent, "forked_from_id": parent, "source": {"subagent": {"thread_spawn": {"parent_thread_id": parent}}}} if parent else {"source": "cli"}
+    return entry("session_meta", at, id=session, cwd=cwd, cli_version="0.99.0", **link)
+
+
+def asked(call, at, tool="exec", kind="custom_tool_call", **payload):
+    """A call by the model. Codex says that every one of them is completed."""
+    return entry("response_item", at, type=kind, call_id=call, name=tool, status="completed", **payload)
+
+
+def told(call, at, text="Script completed", kind="custom_tool_call_output"):
+    return entry("response_item", at, type=kind, call_id=call, output=[{"type": "input_text", "text": text}] if kind.startswith("custom") else text)
+
+
+def command(call, at, status="completed", code=0, text="", seconds=2):
+    begin = int(datetime.datetime.fromisoformat(utc(at)).timestamp() * 1000)
+    item = {"type": "CommandExecution", "id": call, "command": ["bash", "-lc", "true"], "status": status, "exit_code": code, "aggregated_output": text}
+    end = datetime.datetime.fromtimestamp(begin / 1000 + seconds, datetime.timezone.utc)
+    return entry("event_msg", end.isoformat(), type="item_completed", item=item, started_at_ms=begin, completed_at_ms=begin + 1000 * seconds)
+
+
+def usage(use):
+    # In Codex the input holds the cached part.
+    return {"input_tokens": use[0] + use[2] + use[3], "cached_input_tokens": use[3], "cache_write_input_tokens": use[2], "output_tokens": use[1],
+            "reasoning_output_tokens": 0, "total_tokens": sum(use)}
+
+
+def count(at, last, total):
+    info = {"total_token_usage": usage(total), **({"last_token_usage": usage(last)} if last else {})}
+    return entry("event_msg", at, type="token_count", info=info)
+
+
 def save(home, name, rows):
-    """Write a session file. A row is a record, or bytes to write as they are."""
-    path = home / ".claude/projects" / name
+    """Write a session file. A row is a record, or bytes to write as they are. A name that starts with a dot is a path below the home."""
+    path = home / ("" if name.startswith(".") else ".claude/projects") / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"".join(row if isinstance(row, bytes) else json.dumps(row, separators=(",", ":")).encode() + b"\n" for row in rows))
     return path
@@ -113,10 +188,11 @@ def total(table, *columns):
     return sum(row[column] for row in table for column in columns)
 
 
-def ccusage(folder, *args, tz="Europe/Berlin"):
+def ccusage(folder, *args, tz="Europe/Berlin", agent="claude"):
     """Tokens by day as ccusage counts them. The home is made up too, so no real session can be read by mistake."""
-    environment = {"PATH": os.environ["PATH"], "HOME": str(folder), "CLAUDE_CONFIG_DIR": str(folder / ".claude"), "LOG_LEVEL": "0", **zone(tz)}
-    done = subprocess.run(["/usr/bin/sandbox-exec", "-f", str(PROFILE), "ccusage", "claude", "daily", "--json", "--offline", *args], env=environment, cwd=folder,
+    environment = {"PATH": os.environ["PATH"], "HOME": str(folder), "CLAUDE_CONFIG_DIR": str(folder / ".claude"),
+                   "CODEX_HOME": str(folder / ".codex"), "COPILOT_HOME": str(folder / ".copilot"), "LOG_LEVEL": "0", **zone(tz)}
+    done = subprocess.run(["/usr/bin/sandbox-exec", "-f", str(PROFILE), "ccusage", agent, "daily", "--json", "--offline", *args], env=environment, cwd=folder,
                           capture_output=True, text=True, check=True, timeout=600)
     keys = ("inputTokens", "outputTokens", "cacheCreationTokens", "cacheReadTokens")
     return {day["date"]: [day[key] for key in keys] for day in json.loads(done.stdout)["daily"]}
