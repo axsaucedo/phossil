@@ -18,6 +18,7 @@ class Session(NamedTuple):
     file: str
     times: list  # first and last record
     days: set  # local days with a record
+    main: str | None = None  # the main session above this one, or its own id
 
 
 class Call(NamedTuple):
@@ -152,7 +153,8 @@ def see(sessions, agent, name, parent, project, file, at):
 
 
 def join(agent, sessions, begins, ends, said):
-    """The calls, and the signals that said holds as (name, key of the call, session, file, line, time)."""
+    """The calls, and the signals that said holds as (name, key of the call, session, file, line, time). Each session learns its main one."""
+    sessions.update({name: one._replace(main=main_of(sessions, name)) for name, one in sessions.items()})
     calls = {}
     for key, begin in begins.items():
         end, work = ends.get(key) or End(), begin.work

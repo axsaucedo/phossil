@@ -55,14 +55,14 @@ def options(args):
 
 
 def main(args=None):
-    chosen = options(args)
-    since, until, notes = chosen.since, chosen.until, []
-    midnight = datetime.datetime.combine(since, datetime.time())
-    sessions, calls, answers, signals = [], [], [], []
+    chosen, notes = options(args), []
+    since, until = chosen.since, chosen.until
+    found = [], [], [], []
     for agent, reader in READERS.items():
         if chosen.agent in (None, agent):
-            for have, more in zip((sessions, calls, answers, signals), reader.read(chosen.home, midnight, notes)):
+            for have, more in zip(found, reader.read(chosen.home, datetime.datetime.combine(since, datetime.time()), notes)):
                 have += more
+    sessions, calls, answers, signals = found
 
     def mine(one):
         return chosen.project in (None, one.project)
@@ -70,12 +70,14 @@ def main(args=None):
     def inside(one):
         return mine(one) and since <= one.start.date() <= until
 
-    answers = [one for one in answers if inside(one)]
     # Rows of calls are judged whole, also where they begin before the period.
-    if chosen.command in ("groups", "show"):
-        signals = [one for one in [*signals, *rules.signals(calls)] if inside(one.call)]
+    signals = [one for one in [*signals, *rules.signals(calls)] if inside(one.call)]
+    answers = [one for one in answers if inside(one)]
+    share = rules.split(answers, calls)
+    sessions = [one for one in sessions if mine(one) and any(since <= day <= until for day in one.days)]
+    calls = [one for one in rules.with_status(calls) if inside(one)]
     if chosen.command == "groups":
-        rows = tables.groups(signals, share := rules.split(answers, calls))
+        rows = tables.groups(signals, share)
         spent, shared, grouped = sum(one.tokens[1] for one in answers), share.total(), sum(row["tokens"] for row in rows)
         notes += [{"file": None, "line": None, "error": name, "count": count}
                   for name, count in (("output tokens of no call", spent - shared), ("output tokens of calls without a signal", shared - grouped))]
@@ -89,10 +91,8 @@ def main(args=None):
             for row, text in zip(rows, texts(chosen.home, found, notes)):
                 row["text"] = text
     else:
-        sessions = [one for one in sessions if mine(one) and any(since <= day <= until for day in one.days)]
-        calls = [one for one in (rules.with_status(calls) if chosen.command == "waiting" else calls) if inside(one)]
         rows = tables.COMMANDS[chosen.command](sessions, calls, answers)
-    unmarked = sum(call.agent == "codex" and call.outcome == "unmarked" and inside(call) for call in calls)
+    unmarked = sum(call.agent == "codex" and call.outcome == "unmarked" for call in calls)
     if unmarked:
         notes.append({"file": None, "line": None, "error": "unmarked Codex calls", "count": unmarked})
     try:
