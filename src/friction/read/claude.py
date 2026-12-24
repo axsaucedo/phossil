@@ -8,6 +8,8 @@ from friction.read import Answer, files, join, note, project_of, read_lines, see
 
 REFUSED = {"permission-rule": "rule", "automode-blocked": "classifier", "automode-unavailable": "nobody", "user-rejected": "owner"}
 STOPPED = ("interrupted", "cancelled")
+# Files from before toolDenialKind have only the sentence that the program writes.
+OWNER = re.compile(r"\s*The user doesn't want to (proceed|take this action)")
 NOT_RUN = re.compile(r"\s*(<tool_use_error>)?\s*(This call has not run|This code was not run|Blocked)")
 USAGE = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 
@@ -88,4 +90,6 @@ def outcome(block, denial):
     text = block.get("content")
     if isinstance(text, list):
         text = next((part["text"] for part in text if part.get("type") == "text"), "")
+    if OWNER.match(text or ""):
+        return "refused", "owner"
     return "not_run" if NOT_RUN.match(text or "") else "failed", None
