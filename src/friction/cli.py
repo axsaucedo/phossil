@@ -5,11 +5,11 @@ import json
 import os
 import sys
 
-from friction.read import claude
+from friction.read import claude, copilot
 from friction.tables import COMMANDS
 
 AGENTS = ("claude", "copilot", "codex")
-READERS = {"claude": claude.read}
+READERS = {"claude": claude.read, "copilot": copilot.read}
 SHOWN = 30
 
 
