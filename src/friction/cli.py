@@ -1,15 +1,20 @@
 """The command line: options, period, and rows as JSON or as text."""
 import argparse
+import collections
 import datetime
 import json
 import os
+import shlex
 import sys
 
 from friction import rules, tables
 from friction.read import claude, codex, copilot, read_lines
 
 READERS = {"claude": claude, "copilot": copilot, "codex": codex}
+HOME = os.path.expanduser("~")
 SHOWN = 30
+BOUNDS = "stopped and corrected are upper bounds: a program or another agent can cause them"
+ESTIMATE = "tokens are output tokens, shared out among calls by our own rule: an estimate"
 
 
 def day(text):
@@ -32,9 +37,9 @@ def span(text):
 
 def options(args):
     parser = argparse.ArgumentParser(prog="friction", allow_abbrev=False, description="Count what goes wrong in local agent sessions. Reads only.")
-    parser.add_argument("command", choices=[*tables.COMMANDS, "groups", "show", "compare"])
+    parser.add_argument("command", choices=[*tables.COMMANDS, "groups", "show", "compare", "report"])
     parser.add_argument("id", nargs="*", help="for show: the id of a group, or several")
-    parser.add_argument("--home", default=os.path.expanduser("~"), help="folder that holds .claude, .codex and .copilot")
+    parser.add_argument("--home", default=HOME, help="folder that holds .claude, .codex and .copilot")
     parser.add_argument("--since", type=day, help="first day; not together with --days")
     parser.add_argument("--until", type=day, help="last day, inclusive (today)")
     parser.add_argument("--days", type=positive, help="number of days that end with --until (14)")
@@ -95,12 +100,14 @@ def main(args=None):
     if chosen.command == "compare":
         rows = tables.compare(*((signals, tables.main_sessions(sessions, calls)) for sessions, calls, _, signals in parts))
         calls = {id(one): one for _, calls, *_ in parts for one in calls}.values()  # the periods can overlap
-    elif chosen.command == "groups":
+    elif chosen.command in ("groups", "report"):
         rows = tables.groups(signals, share)
         spent, shared, grouped = sum(one.tokens[1] for one in answers), share.total(), sum(row["tokens"] for row in rows)
         notes += [{"file": None, "line": None, "error": name, "count": count}
                   for name, count in (("output tokens of no call", spent - shared), ("output tokens of calls without a signal", shared - grouped))]
         rows = [row for row in rows if chosen.signal in (None, *row["signals"])]
+        if chosen.command == "report":
+            rows = {**{name: count(sessions, calls, answers) for name, count in tables.COMMANDS.items()}, "groups": rows}
     elif chosen.command == "show":
         found = tables.show(signals, chosen.id)
         if {tables.group_id(one.call.kind, one.call.target) for one in found} != set(chosen.id):
@@ -117,7 +124,13 @@ def main(args=None):
     try:
         if chosen.json:
             said = [{"since": str(since), "until": str(until)} for since, until in periods]
-            print(json.dumps({"period": dict(zip(("before", "after"), said)) if chosen.command == "compare" else said[0], "rows": rows, "notes": notes}))
+            print(json.dumps({"period": dict(zip(("before", "after"), said)) if chosen.command == "compare" else said[0], "notes": notes, **(rows if chosen.command == "report" else {"rows": rows})}))
+        elif chosen.command == "report":
+            print(f"report, {chosen.since} to {chosen.until}")
+            args = ["--text", "--since", str(chosen.since), "--until", str(chosen.until)]
+            for name, value in (("--agent", chosen.agent), ("--project", chosen.project), ("--home", chosen.home if chosen.home != HOME else None)):
+                args += [name, value] if value else []
+            report(rows, notes, args)
         else:
             print(chosen.command + ", " + " against ".join(f"{since} to {until}" for since, until in periods))
             for (since, until), (sessions, calls, *_) in zip(periods, parts if chosen.command == "compare" else ()):
@@ -150,13 +163,14 @@ def show(command, rows, notes):
             if row.get("text"):
                 print("\n".join("    " + escaped(line) for line in row["text"].split("\n")))
     else:
-        table_of(command, [flat(row) for row in rows] if command == "compare" else rows)
+        # Hours overlap and a session can be in many groups, so those are not added up.
+        table_of([flat(row) for row in rows] if command == "compare" else rows, command not in ("waiting", "groups", "compare"))
     if command == "compare":
         print("before, after and change are sessions with the group per 100 main sessions")
     if command in ("groups", "show"):
-        print("stopped and corrected are upper bounds: a program or another agent can cause them")
+        print(BOUNDS)
     if command == "groups":
-        print("tokens are output tokens, shared out among calls by our own rule: an estimate")
+        print(ESTIMATE)
     for note in notes:
         if "count" in note:
             print(f"{note['count']:,} {note['error']}")
@@ -176,18 +190,73 @@ def flat(row):
             **{name: f"{before[name]} > {after[name]}" for name in ("sessions", "events")}}
 
 
-def table_of(command, rows):
+def report(said, notes, args):
+    """One page for a person, from the rows of the commands."""
+    calls, listed, unread = said["calls"], len(said["sessions"]), sum("count" not in note for note in notes)
+    unread = f"{unread} record{'s' * (unread != 1)} that can't be read, see --json"
+    if not listed:
+        return print(f"nothing found, and {unread}")
+    subagents = sum(row["parent"] is not None for row in said["sessions"])
+    print(f"{listed - subagents:,} main sessions and {subagents:,} subagents: {total(calls, 'calls'):,} calls, {total(calls, 'failed'):,} failed, {total(said['refusals'], 'count'):,} refused")
+    # Waits are most of all signals and would hide the rest.
+    groups = [row for row in said["groups"] if set(row["signals"]) != {"waiting"}]
+    if groups:
+        print("\nWhat goes wrong, in most sessions first")
+        table_of([{**{name: row[name] for name in ("id", "kind", "target", "sessions", "events", "tokens", "signals", "causes")}, "target": short(row["target"])} for row in groups], limit=20)
+
+    print("\nFailures, refusals, streaks and corrections")
+    line("failed by project", ((row["project"] or "-", row["failed"]) for row in calls))
+    line("failed by tool", ((row["tool"], row["failed"]) for row in calls))
+    line("refused by", ((row["by"], row["count"]) for row in said["refusals"]))
+    for name in ("streak", "masked", "corrected", "stopped"):
+        line(name, ((short(row["target"]), row["signals"].get(name, 0)) for row in groups))
+
+    print("\nWaiting in hours. Kinds overlap, and waiting for the owner is apart")
+    hours = {(row["agent"], row["kind"]): row["hours"] for row in said["waiting"]}
+    for agent in READERS:
+        kinds = [f"{kind} {time:.2f}" for (who, kind), time in hours.items() if who == agent and kind != "all"]
+        if kinds:
+            print(f"  {agent:8} {hours.get((agent, 'all'), 0):8.2f}  {', '.join(kinds)}")
+
+    if said["tokens"]:
+        print("\nTokens")
+        table_of([{"agent": agent, **{name: total((row for row in said["tokens"] if row["agent"] == agent), name) for name in ("input", "output", "cache_write", "cache_read")}}
+                  for agent in READERS if any(row["agent"] == agent for row in said["tokens"])])
+
+    print("\nWhat this can't tell")
+    print(f"  {ESTIMATE}\n  {BOUNDS}\n  causes name the symptom, not the reason")
+    print("  not judged:", ", ".join([f"{note['count']:,} {note['error']}" for note in notes if "count" in note] + [unread]))
+    print("\nOpen the evidence of a group by its id")
+    print("  make run ARGS=" + shlex.quote(printable(shlex.join(["show", groups[0]["id"] if groups else "ID", *args]))))
+
+
+def total(rows, name):
+    return sum(row[name] for row in rows)
+
+
+def line(name, pairs):
+    """The sum, and the largest four."""
+    count = collections.Counter()
+    for key, number in pairs:
+        count[key] += number
+    print(f"  {name:17} {count.total():7,}  {', '.join(f'{printable(key)} {number:,}' for key, number in count.most_common(4) if number)}".rstrip())
+
+
+def short(target):
+    return target if len(target) < 60 else "..." + target[-56:]
+
+
+def table_of(rows, add=False, limit=SHOWN):
     names = [name for name in rows[0] if name not in ("file", "projects", "evidence")]
-    table = [names] + [[cell(name, row[name]) for name in names] for row in rows[:SHOWN]]
+    table = [names] + [[cell(name, row[name]) for name in names] for row in rows[:limit]]
     numbers = [name for name in names if isinstance(rows[0][name], (int, float))]
-    # Hours overlap and a session can be in many groups, so those are not added up.
-    if command not in ("waiting", "groups", "compare"):
-        table.append(["total" if name == names[0] else cell(name, sum(row[name] for row in rows)) if name in numbers else "" for name in names])
+    if add:
+        table.append(["total" if name == names[0] else cell(name, total(rows, name)) if name in numbers else "" for name in names])
     widths = [max(map(len, column)) for column in zip(*table)]
     for line in table:
         print("  ".join(text.rjust(width) if name in numbers else text.ljust(width) for name, text, width in zip(names, line, widths)).rstrip())
-    if len(rows) > SHOWN:
-        print(f"{len(rows) - SHOWN} more rows, see --json")
+    if len(rows) > limit:
+        print(f"{len(rows) - limit} more rows, see --json")
 
 
 def cell(name, value):
