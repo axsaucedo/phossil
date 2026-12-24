@@ -1,0 +1,6 @@
+(version 1)
+(allow default)
+; Covers TCP, UDP, DNS and Unix sockets.
+(deny network*)
+; Everywhere, /dev/null too. Output goes to files that are already open.
+(deny file-write*)
