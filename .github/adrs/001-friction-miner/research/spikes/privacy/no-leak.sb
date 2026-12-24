@@ -1,0 +1,6 @@
+(version 1)
+(allow default)
+; Covers TCP, UDP, DNS and Unix sockets.
+(deny network*)
+; Pass real paths: the sandbox matches after symlinks are resolved.
+(deny file-write* (subpath (param "CLAUDE")) (subpath (param "CODEX")) (subpath (param "COPILOT")))
