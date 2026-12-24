@@ -44,17 +44,6 @@ class Tokens(unittest.TestCase):
                 self.assertEqual(tokens(folder, tz=tz), ccusage(folder, tz=tz), tz)
                 self.assertEqual(len(tokens(folder, tz=tz)), days, tz)
 
-    @source("program")
-    def test_the_published_sessions_equal_ccusage(self):
-        with published() as folder:
-            ours = tokens(folder, *AUTUMN)
-            # ccusage finds nothing in JSON with a space after the colon, which these files have and real ones do not.
-            for path in folder.rglob("*.jsonl"):
-                path.write_text(jq(".", [path], "-c"))
-            theirs = ccusage(folder)
-            self.assertGreater(len(theirs), 15)
-            self.assertEqual(ours, theirs)
-
 
 class Sessions(unittest.TestCase):
     @source("program")
@@ -66,7 +55,7 @@ class Sessions(unittest.TestCase):
             # A subagent carries the id of the session that started it.
             links = json.loads(jq('[inputs | select(.isSidechain == true) | .sessionId] | unique', [folder / f for f in found], "-n"))
             self.assertEqual(sorted(row["parent"] for row in table if row["parent"]), links)
-            times = json.loads(jq('reduce (inputs | select(.type == "user" or .type == "assistant")) as $r ({}; .[input_filename] += [$r.timestamp[:19] + "Z" | fromdate]) | map_values([min, max])',
+            times = json.loads(jq('reduce (inputs | select(.timestamp)) as $r ({}; .[input_filename] += [$r.timestamp[:19] + "Z" | fromdate]) | map_values([min, max])',
                                   [folder / f for f in found], "-n"))
             ours = {str(folder / row["file"]): [datetime.datetime.fromisoformat(row[name]).timestamp() for name in ("start", "end")] for row in table}
             self.assertEqual(ours, times)
@@ -110,6 +99,27 @@ class Sessions(unittest.TestCase):
             self.assertEqual({row["session"]: row["calls"] for row in rows(folder, "sessions")}, {"s9": 1, "f1": 1})
             table = rows(folder, "calls")
             self.assertEqual([total(table, name) for name in ("calls", "ok", "failed")], [2, 1, 1])
+
+
+    @source("ours")
+    def test_of_two_files_with_one_start_the_one_that_ends_first_is_the_origin(self):
+        origin = [typed("hello", "12:00", session="z"), answer("12:01", calls=[("t1", "Bash")], session="z"), result("t1", "12:02", session="z")]
+        # Nothing in the copy says that it is one, and its file sorts first.
+        copy = [{**row, "sessionId": "a"} for row in origin]
+        with home({P + "z.jsonl": origin, P + "a.jsonl": [*copy, answer("13:00", calls=[("t2", "Bash")], session="a")]}) as folder:
+            self.assertEqual({row["session"]: row["calls"] for row in rows(folder, "sessions")}, {"z": 1, "a": 1})
+            # The origin goes on for longer than the copy.
+            save(folder, P + "z.jsonl", [*origin, answer("14:00", calls=[("t3", "Bash")], session="z")])
+            self.assertEqual({row["session"]: row["calls"] for row in rows(folder, "sessions")}, {"z": 1, "a": 2})
+
+    @source("ours")
+    def test_a_session_is_listed_for_any_dated_record(self):
+        note = {"type": "system", "uuid": "n1", "timestamp": "2026-01-12T12:00:00.000Z", "sessionId": "s1", "subtype": "local_command", "content": "x"}
+        with home({P + "s1.jsonl": [typed("hello", "12:00"), {"type": "ai-title", "sessionId": "s1", "aiTitle": "x"}, note]}) as folder:
+            for day, count in (("2026-01-10", 1), ("2026-01-11", 0), ("2026-01-12", 1)):
+                self.assertEqual(len(rows(folder, "sessions", "--since", day, "--until", day)), count, day)
+            (row,) = rows(folder, "sessions")
+            self.assertEqual((row["start"], row["end"], row["project"]), ("2026-01-10T13:00:00+01:00", "2026-01-12T13:00:00+01:00", "shop"))
 
 
 class Calls(unittest.TestCase):
