@@ -10,8 +10,6 @@ from friction.read import claude, codex, copilot, read_lines
 
 READERS = {"claude": claude, "copilot": copilot, "codex": codex}
 SHOWN = 30
-NOTES = {"UnmarkedCodexCalls": "Codex calls carry no mark of how they ended", "OutputTokensOfNoCall": "output tokens belong to no call",
-         "OutputTokensOfCallsWithoutSignal": "output tokens belong to calls without a signal"}
 
 
 def day(text):
@@ -80,7 +78,7 @@ def main(args=None):
         rows = tables.groups(signals, share := rules.split(answers, calls))
         spent, shared, grouped = sum(one.tokens[1] for one in answers), share.total(), sum(row["tokens"] for row in rows)
         notes += [{"file": None, "line": None, "error": name, "count": count}
-                  for name, count in (("OutputTokensOfNoCall", spent - shared), ("OutputTokensOfCallsWithoutSignal", shared - grouped))]
+                  for name, count in (("output tokens of no call", spent - shared), ("output tokens of calls without a signal", shared - grouped))]
         rows = [row for row in rows if chosen.signal in (None, *row["signals"])]
     elif chosen.command == "show":
         found = tables.show(signals, chosen.id)
@@ -96,7 +94,7 @@ def main(args=None):
         rows = tables.COMMANDS[chosen.command](sessions, calls, answers)
     unmarked = sum(call.agent == "codex" and call.outcome == "unmarked" and inside(call) for call in calls)
     if unmarked:
-        notes.append({"file": None, "line": None, "error": "UnmarkedCodexCalls", "count": unmarked})
+        notes.append({"file": None, "line": None, "error": "unmarked Codex calls", "count": unmarked})
     try:
         if chosen.json:
             print(json.dumps({"period": {"since": str(since), "until": str(until)}, "rows": rows, "notes": notes}))
@@ -137,7 +135,7 @@ def show(command, rows, notes):
         print("tokens are output tokens, shared out among calls by our own rule: an estimate")
     for note in notes:
         if "count" in note:
-            print(f"{note['count']:,} {NOTES[note['error']]}")
+            print(f"{note['count']:,} {note['error']}")
     notes = [note for note in notes if "count" not in note]
     if notes:
         print(f"{len(notes)} records could not be read:")
