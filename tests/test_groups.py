@@ -138,7 +138,8 @@ class Corrections(unittest.TestCase):
     @source("ours")
     def test_which_messages_correct(self):
         yes = ("no", "Nope.", "not that one", "stop", "wait, what", "hold on", "wrong file", "Don't do that", "Don’t do that", "do not push", "undo it", "revert that",
-               "hm, I said cents", "but I meant the other", "I asked for tests", "You didn’t run it", "you forgot the docs", "why did you change it", "it is still not green", "still broken")
+               "hm, I said cents", "but I meant the other", "I asked for tests", "You didn’t run it", "you forgot the docs", "why did you change it", "it is still not green", "still broken",
+               "Hang on, whole cents", "Thanks. Please don't run all of them", "Yes, but you don't need the slow one", "Did you try it?", "That's the old folder", "hm, that's not what it does")
         never = ("now do the next", "nothing else, thanks", "know what? fine", "scratch that, use parquet", "No, scratch that, use parquet", "no " + "x" * 700, "x" * 301 + " I said no",
                  "<command-name>/stop</command-name>", "notes are fine", "looks good")
         lines = [typed("no, this is the first message", "11:00"), shell("t1", "11:01", "make a"), result("t1", "11:01")]
@@ -417,9 +418,10 @@ class Show(unittest.TestCase):
 
 
 class Published(unittest.TestCase):
-    # What a target is called here, and the sessions the key names. Problems that show in no single target are left out: blind P4 and P7, blind2 P3, P4 and P8.
-    BLIND = [("edit", "tidewater/tidewater/models/generated.py", "1c7a4d2f 4fad7052 83e1b496"), ("shell", "pytest", "0b6f3c1e 3e9c6f41 61cf9274 94f2c5a7"),
-             ("edit", "tidewater/tidewater/transforms/qc.py", "2d8b5e30 72d0a385"), ("edit", "tidewater/tests/test_noaa_client.py", "3e9c6f41 83e1b496"),
+    # What a target is called here, and those of the sessions the key names where that target itself fails, is refused or is spoken of.
+    # The others show elsewhere: 1c7a4d2f as a failed make lint, 2d8b5e30 on the right package. Problems that show in no single target are left out: blind P4 and P7, blind2 P3, P4 and P8.
+    BLIND = [("edit", "tidewater/tidewater/models/generated.py", "4fad7052 83e1b496"), ("shell", "pytest", "0b6f3c1e 3e9c6f41 61cf9274 94f2c5a7"),
+             ("edit", "tidewater/tidewater/transforms/qc.py", "72d0a385"), ("edit", "tidewater/tests/test_noaa_client.py", "3e9c6f41 83e1b496"),
              ("shell", "make test-all", "1c7a4d2f 50be8163 94f2c5a7")]
     BLIND2 = [("shell", "go test", "1687e1bc 40d8ce86 47d3ec4a 63fda14f"), ("edit", "ferrydesk/internal/api/handlers.go", "1687e1bc 84a5b3a0 5cc47008 24cbd043"),
               ("shell", "make lint", "1687e1bc 5cc47008 90d6e85c 47d3ec4a"), ("shell", "go run", "84a5b3a0 9edec11d")]
