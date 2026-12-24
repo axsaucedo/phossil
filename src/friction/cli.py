@@ -202,7 +202,8 @@ def report(said, notes, args):
     groups = [row for row in said["groups"] if set(row["signals"]) != {"waiting"}]
     if groups:
         print("\nWhat goes wrong, in most sessions first")
-        table_of([{**{name: row[name] for name in ("id", "kind", "target", "sessions", "events", "tokens", "signals", "causes")}, "target": short(row["target"])} for row in groups], limit=20)
+        table_of([{**{name: row[name] for name in ("id", "kind", "target", "sessions", "events", "tokens")}, "target": short(row["target"]),
+                   **{name: dict([*row[name].items()][:3]) for name in ("signals", "causes")}} for row in groups], limit=20)
 
     print("\nFailures, refusals, streaks and corrections")
     line("failed by project", ((row["project"] or "-", row["failed"]) for row in calls))
@@ -235,15 +236,15 @@ def total(rows, name):
 
 
 def line(name, pairs):
-    """The sum, and the largest four."""
+    """The sum, and the largest three."""
     count = collections.Counter()
     for key, number in pairs:
         count[key] += number
-    print(f"  {name:17} {count.total():7,}  {', '.join(f'{printable(key)} {number:,}' for key, number in count.most_common(4) if number)}".rstrip())
+    print(f"  {name:17} {count.total():7,}  {', '.join(f'{printable(key)} {number:,}' for key, number in count.most_common(3) if number)}".rstrip())
 
 
 def short(target):
-    return target if len(target) < 60 else "..." + target[-56:]
+    return target if len(target) < 45 else "..." + target[-41:]
 
 
 def table_of(rows, add=False, limit=SHOWN):
