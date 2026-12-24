@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup run test check-live lint count
+.PHONY: help holdout setup run test check-live lint count
 
 # The real interpreter, not a shim: a shim such as pyenv's writes to /dev/null, which the sandbox refuses.
 PYTHON = $(shell python3 -c 'import sys; print(sys.executable)')
@@ -27,3 +27,6 @@ lint: ## refuse what FORBIDDEN.md names, and run ruff if it is there
 
 count: ## count commits that change the product, its checks and records
 	@$(PYTHON) -B tests/count.py
+
+holdout: ## run the holdout checks (not for builders)
+	@python3 -B holdout/checks/checks.py

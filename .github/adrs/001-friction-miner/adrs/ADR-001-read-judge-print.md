@@ -30,9 +30,11 @@ The first row that fits decides. A Codex `exec` script and the commands it ran a
 
 **Names.** A session is its id. A subagent is a session of its own whose `parent` is the session that started it. The project is the last folder of the working directory of the record; for a path inside `.github/worktrees` or `.claude/worktrees` it is the repository. `file` is relative to `--home`.
 
+**Reading details.** `week` and `day` are `YYYY-MM-DD`. Times are ISO with an offset. Lines count from 1, blank ones too. The id of a Claude Code subagent is its file name without `agent-`. A session is listed when any of its records falls in the period. If two files start at the same time, the one whose last record is older counts as the original. Records that can't be read are listed in `notes` by file, line and error type, and so is the number of Codex calls without a mark. A refusal with nobody there to ask is by `nobody`.
+
 ## Tokens
 
-An answer counts once, and its tokens are split equally over its calls. A call made inside a script takes its share from the script's part. Codex ties tokens to a turn, so there the split is over the calls of the turn. What belongs to no call is reported as "no call". The totals per day are compared with ccusage. The split is our own rule, so `groups` labels it as an estimate. Groups count output tokens.
+An answer counts once, and its tokens are split equally over its calls. When a call is a script that made other calls, those share its part equally and the script keeps none. Codex ties tokens to a turn, so there the split is over the calls of the turn. What belongs to no call is named in the notes of `groups`. The totals per day are compared with ccusage. The split is our own rule, so `groups` labels it as an estimate. Groups count output tokens.
 
 ## Signals
 
@@ -42,7 +44,7 @@ An answer counts once, and its tokens are split equally over its calls. A call m
 | `masked` | a shell call that is not marked failed, though its output has a line that starts with `FAIL`, `--- FAIL`, `FAILED `, `make: ***`, `panic: ` or `Traceback (most`; not for commands that only read, such as `cat`, `git` and `grep` |
 | `streak` | three or more failed calls of one tool in one session, in order of time. Only an `ok` of that tool ends it. One signal per streak, on its first call |
 | `waiting` | see below |
-| `stopped` | the owner interrupted. On the last call before it |
+| `stopped` | the owner interrupted. On the last call before it, once, also when that call is marked as stopped. Claude Code: the stop marker. Copilot: `abort`. Codex: `turn_aborted` in a `cli` or `vscode` session. A program can cause these too, so the count is an upper bound |
 | `corrected` | the owner corrected. On the call it is most likely about: the one refused or stopped just before, else the one of that turn whose target shares most names with the message, else the last edit, else the last command |
 
 **Owner messages.** Claude Code: a user record in a main session whose origin is human or absent, or a queued command with origin human; not a meta record, a tool result, a summary or a program tag. Records with an `entrypoint` other than `cli` are left out. Codex: a `UserMessage` item in a `cli` or `vscode` session. Copilot: a `user.message` without `source` and without `agentId`.
@@ -55,13 +57,13 @@ An answer counts once, and its tokens are split equally over its calls. A call m
 
 ## Groups
 
-A group is a kind (`shell`, `edit`, `read`, `tool`) and a target, over all agents and sessions. Its signals and causes are columns, not groups of their own. It is ranked by sessions, then by events, then by name. Waiting without a more telling target goes to a group of kind `waiting` named after its kind of waiting. The id is the first 8 characters of the SHA-256 of kind and target joined by a tab.
+A group is a kind (`shell`, `edit`, `read`, `tool`) and a target, over all agents and sessions. Its signals and causes are columns, not groups of their own. It is ranked by sessions, then by events, then by name. Waiting without a more telling target goes to a group of kind `waiting` named after its kind of waiting. Here a session is a main session together with its subagents. `events` counts signals, so a call with two signals counts twice; hours and tokens count each call once. The id is the first 8 characters of the SHA-256 of kind and target joined by a tab.
 
-**Targets are safe short names.** For a shell command: the program that does the work, without its folder. Variables, options, arguments, and the parts after a pipe are dropped. A second word is added only for programs on a fixed list (`git`, `make`, `go`, `docker` and the like) and only if it is a plain lower-case word. A program with any other sign in its name is `other`. For a file: the project and the path inside it, or `outside` when it is elsewhere. For the rest: the name of the tool.
+**Targets are safe short names.** For a shell command: the program that does the work, without its folder. Of several in a row it is the last that is not a helper such as `cd`, `echo` or `sleep`. Variables, options, arguments, and the parts after a pipe are dropped. A second word is added only for programs on a fixed list (`git`, `make`, `go`, `docker` and the like) and only if it is a plain lower-case word. A program with any other sign in its name is `other`. For a file: the project and the path inside it, or `outside` when it is elsewhere. For the rest: the name of the tool.
 
 ## Commands
 
-Options for all, before or after the command: `--home DIR` (default: the home folder; holds `.claude`, `.codex`, `.copilot`), `--since DAY`, `--until DAY` (inclusive), `--days N` (14, ending today), `--agent claude|copilot|codex`, `--project NAME`, `--json`.
+Options for all, before or after the command: `--home DIR` (default: the home folder; holds `.claude`, `.codex`, `.copilot`), `--since DAY`, `--until DAY` (inclusive), `--days N` (14, ending today), `--agent claude|copilot|codex`, `--project NAME`, `--json`. `--signal NAME` shows only groups that have the signal, with their numbers whole.
 
 | Intent | Command | A row in JSON |
 |---|---|---|
@@ -72,8 +74,8 @@ Options for all, before or after the command: `--home DIR` (default: the home fo
 | 8 | `tokens` | agent, day, input, output, cache_write, cache_read |
 | 4, 6, 7, 8 | `groups [--signal NAME]` | id, kind, target, sessions, events, signals, causes, agents, projects, hours, tokens, evidence |
 | 9 | `show ID [--text]` | signal, session, file, line, and with `--text` text |
-| 10 | `compare --before A..B --after C..D` | id, kind, target, before, after: each sessions, events and per_100 (sessions with the group per 100 sessions of the period) |
-| 11 | `report` | at most 60 lines; with `--json` an object with every table above |
+| 10 | `compare --before A..B --after C..D` | id, kind, target, before, after: each sessions, events and per_100 (sessions with the group per 100 main sessions of the period); a side without the group holds zeros |
+| 11 | `report` | at most 60 lines; with `--json` an object with `period`, `notes` and the rows of each command above under its name, except `show` and `compare` |
 
 JSON is one object with `period`, `rows` and `notes`. `signals` and `causes` map a name to a count, `evidence` is a list of file and line. A wrong argument ends with exit code 2, an unknown id with 1.
 
