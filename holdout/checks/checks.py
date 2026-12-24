@@ -1,87 +1,17 @@
-"""Holdout checks: a person's work with friction, on made-up sessions. Run with `make holdout`."""
+"""Holdout checks: a person's work with friction, on made-up sessions."""
 import collections
 import hashlib
 import json
 import os
 import pathlib
 import re
-import shutil
-import subprocess
 import sys
-import tempfile
-import unittest
 
-from sessions import FOLDER, SHELL, Home, new_id
-
-HERE = pathlib.Path(__file__).resolve().parents[2]
-ROOT = pathlib.Path(os.environ.get("FRICTION_ROOT") or HERE).resolve()
-AGENTS = ("claude", "copilot", "codex")
-NOVEMBER = ("--since", "2026-11-01", "--until", "2026-11-30")
-TABLES = ("sessions", "calls", "refusals", "waiting", "tokens", "groups")
-SANDBOX = "(version 1)(allow default)(deny network*)(deny file-write*)"
-MARK = "ZQXMARKZQX"
+from sessions import FOLDER, SHELL, new_id
+from tools import AGENTS, MARK, NOVEMBER, SANDBOX, TABLES, Tools, check
 
 
-def check(label, *intents):
-    """Where the expected answer comes from (ADR-002), and the version 1 intents covered."""
-    def mark(function):
-        function.label, function.intents = label, intents
-        return function
-    return mark
-
-
-class Checks(unittest.TestCase):
-    maxDiff = 2000
-
-    def setUp(self):
-        (HERE / "tmp").mkdir(exist_ok=True)
-        self.folder = pathlib.Path(tempfile.mkdtemp(prefix="holdout-", dir=HERE / "tmp"))
-        self.addCleanup(shutil.rmtree, self.folder)
-        self.empty = self.folder / "empty"
-        self.empty.mkdir()
-        self.home = Home(str(self.folder / "home"))
-
-    # Tools.
-
-    def start(self, command, **env):
-        # A made-up home and a fixed time zone, so that no real session can be read by mistake.
-        env = {"PATH": os.environ["PATH"], "HOME": str(self.empty), "TZ": "Europe/Berlin", "LANG": "en_US.UTF-8", **env}
-        try:
-            return subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
-        except FileNotFoundError:
-            self.fail("%s is not installed" % command[0])
-
-    def friction(self, *args, exit=0, sandbox=False, period=NOVEMBER):
-        command = [sys.executable, "-B", "-m", "friction", *args, "--home", self.home.folder, *period]
-        if sandbox:
-            command = ["sandbox-exec", "-p", SANDBOX, *command]
-        done = self.start(command, PYTHONPATH=str(ROOT / "src"))
-        if "No module named friction" in done.stderr:
-            self.fail("the program is missing: no friction package in %s/src" % ROOT)
-        self.assertEqual(done.returncode, exit, "exit code of friction %s\n%s" % (" ".join(args), done.stderr[-600:]))
-        # Text of a session must not leave by the error stream either.
-        self.assertNotIn(MARK, done.stderr, "error output of friction %s" % args[0])
-        return done.stdout
-
-    def ask(self, *args, **more):
-        answer = json.loads(self.friction(*args, "--json", **more))
-        self.assertLessEqual({"period", "rows", "notes"}, set(answer), "keys of the JSON of %s" % args[0])
-        return answer["rows"]
-
-    def planted(self, want, got, what):
-        """The made-up files are proved before the program is asked."""
-        self.assertEqual(want, got, "the made-up files are wrong: " + what)
-
-    def signals(self, rows, name):
-        return sum(row["signals"].get(name, 0) for row in rows)
-
-    def group(self, rows, kind, target):
-        found = [row for row in rows if (row["kind"], row["target"]) == (kind, target)]
-        self.assertEqual(len(found), 1, "one group %s %s" % (kind, target))
-        return found[0]
-
-    # The checks.
-
+class Checks(Tools):
     @check("ours", 1)
     def test_sessions(self):
         want = collections.Counter()
@@ -198,7 +128,8 @@ class Checks(unittest.TestCase):
         late = self.ask("calls", "--agent", "claude", period=("--since", monday, "--until", "2026-11-29"))
         self.assertEqual({monday}, {row["week"] for row in late}, "the period leaves out the week before")
         notes = json.dumps(answer["notes"], ensure_ascii=False)
-        self.assertIn("codex", notes.lower(), "the notes say what Codex does not mark")
+        # Five scripts that only say completed, and one poll. The copies do not count.
+        self.assertTrue(any("codex" in str(note).lower() and re.search(r"\b6\b", str(note)) for note in answer["notes"]), "the notes count the Codex calls without a mark")
         for session in self.home.sessions[::2]:
             broken = next(n for n, row in enumerate(session.rows, 1) if isinstance(row, str) and "mess" in row)
             self.assertIn(session.path, notes, "the file of a record that can't be read")
@@ -219,6 +150,10 @@ class Checks(unittest.TestCase):
         copilot.event("permission.completed", requestId="r1", result={"kind": "denied-interactively-by-user"})
         copilot.event("permission.requested", requestId="r2", permissionRequest={"kind": "commands"})
         copilot.event("permission.completed", requestId="r2", result={"kind": "approved"})
+        copilot.event("permission.completed", requestId="r3", result={"kind": "denied-no-approval-rule-and-could-not-request-from-user"})
+        # Older files lack the field. The program's own sentence says who refused.
+        for text in ("The user doesn't want to proceed with this tool use.", "The user doesn't want to take this action right now."):
+            claude.run("git push", "flagged", text)
         self.home.save()
         self.planted(9, sum("toolDenialKind" in row for row in self.home.records()), "denial kinds")
 
@@ -227,15 +162,15 @@ class Checks(unittest.TestCase):
         for row in rows:
             got[row["agent"], row["tool"], row["by"]] += row["count"]
         self.assertEqual({
-            ("claude", "Bash", "rule"): 3, ("claude", "Bash", "owner"): 2, ("claude", "Bash", "classifier"): 1, ("claude", "Bash", "nobody"): 1,
+            ("claude", "Bash", "rule"): 3, ("claude", "Bash", "owner"): 4, ("claude", "Bash", "classifier"): 1, ("claude", "Bash", "nobody"): 1,
             ("codex", "command", "owner"): 1, ("codex", "command", "rule"): 1, ("codex", "command", "classifier"): 1,
-            ("copilot", None, "owner"): 1}, dict(got), "refusals by who said no")
+            ("copilot", None, "owner"): 1, ("copilot", None, "nobody"): 1}, dict(got), "refusals by who said no")
         calls = self.ask("calls")
-        for agent, refused in (("claude", 7), ("codex", 3)):
+        for agent, refused in (("claude", 9), ("codex", 3)):
             self.assertEqual((refused, 0), tuple(sum(row[name] for row in calls if row["agent"] == agent) for name in ("refused", "failed")),
                              "refused calls of %s are not failures" % agent)
         groups = self.ask("groups", "--signal", "refused")
-        self.assertEqual(self.signals([self.group(groups, "shell", "git push")], "refused"), 10, "both agents in one group")
+        self.assertEqual(self.signals([self.group(groups, "shell", "git push")], "refused"), 12, "both agents in one group")
 
     @check("ours", 4, 9)
     def test_streaks(self):
@@ -398,8 +333,8 @@ class Checks(unittest.TestCase):
         lint = self.group(rows, "shell", "make lint")
         self.assertEqual((lint["sessions"], lint["causes"]), (1, {"exit code only": 6}))
         self.assertLess(rows.index(go), rows.index(lint), "three sessions rank above six failures in one")
-        ranks = [(-row["sessions"], -row["events"]) for row in rows]
-        self.assertEqual(sorted(ranks), ranks, "by sessions, then by events")
+        ranks = [(-row["sessions"], -row["events"], row["target"]) for row in rows]
+        self.assertEqual(sorted(ranks), ranks, "by sessions, then by events, then by name")
         masked = self.ask("groups", "--signal", "masked")
         self.assertEqual([("make check", 3)], [(row["target"], row["sessions"]) for row in masked], "a run that hides its failure, not a file that is read")
 
@@ -536,13 +471,9 @@ class Checks(unittest.TestCase):
         self.assertIn("make build", page, "the page names the worst target")
         whole = json.loads(self.friction("report", "--json"))
         for name in TABLES:
-            # ADR-001 does not say where a table sits, so both places are taken.
-            holder = whole if name in whole else whole.get("rows")
-            self.assertIn(name, holder, "the report holds a table")
-            table = holder[name]["rows"] if isinstance(holder[name], dict) else holder[name]
-            self.assertEqual(self.ask(name), table, "the report says the same as " + name)
-        options = ["--home", self.home.folder, "--json", *NOVEMBER]
-        first = self.start([sys.executable, "-B", "-m", "friction", *options, "groups"], PYTHONPATH=str(ROOT / "src"))
+            self.assertEqual(self.ask(name), whole[name], "the report says the same as " + name)
+        self.assertLessEqual({"period", "notes"}, set(whole), "keys of the report")
+        first = self.raw("--home", self.home.folder, "--json", *NOVEMBER, "groups")
         self.assertEqual(first.returncode, 0, "options before the command")
         self.assertEqual(json.loads(first.stdout)["rows"], self.ask("groups"), "options before or after the command")
 
@@ -603,16 +534,3 @@ class Checks(unittest.TestCase):
         page = self.friction("show", build["id"], "--text")
         self.assertIn(MARK, page, "show --text gives the text")
         self.assertIsNone(re.search(r"[\x00-\x08\x0b-\x1f\x7f]", page), "control characters are escaped")
-
-
-def main():
-    names = unittest.defaultTestLoader.getTestCaseNames(Checks)
-    result = unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(map(Checks, names)))
-    marks = [getattr(Checks, name) for name in names]
-    print("source of truth:", ", ".join("%s %d" % (label, sum(mark.label == label for mark in marks)) for label in ("program", "data", "os", "ours")))
-    print("checks per intent:", ", ".join("%d: %d" % (n, sum(n in mark.intents for mark in marks)) for n in range(1, 13)))
-    return not result.wasSuccessful()
-
-
-if __name__ == "__main__":
-    sys.exit(main())

@@ -57,7 +57,9 @@ class Session:
         home.sessions.append(self)
 
     def at(self, when):
-        self.now = datetime.datetime.fromisoformat(when).replace(tzinfo=datetime.timezone.utc)
+        if isinstance(when, str):
+            when = datetime.datetime.fromisoformat(when).replace(tzinfo=datetime.timezone.utc)
+        self.now = when
 
     def pass_time(self, seconds):
         self.now += datetime.timedelta(seconds=seconds)
@@ -113,6 +115,8 @@ class Session:
         self.pass_time(1)
         if self.agent == "claude":
             self.claude("user", message={"role": "user", "content": [{"type": "text", "text": "[Request interrupted by user]"}]})
+        elif self.agent == "copilot":
+            self.event("abort", reason="user_initiated")
         else:
             self.codex("event_msg", {"type": "turn_aborted", "turn_id": self.turn, "reason": "interrupted"})
 
@@ -183,6 +187,7 @@ class Session:
             # The input holds what came from the cache.
             return {"input_tokens": row[0] + row[3], "cached_input_tokens": row[3], "output_tokens": row[1],
                     "reasoning_output_tokens": 0, "total_tokens": sum(row)}
+        self.codex("token_usage_record", {"turn_id": self.turn, "response_id": new_id("resp_"), "thread_id": self.id, "usage": usage(last)})
         self.codex("event_msg", {"type": "token_count", "info": {"total_token_usage": usage(total), "last_token_usage": usage(last)}})
 
     def usage_record(self, use):

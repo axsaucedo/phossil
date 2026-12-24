@@ -28,5 +28,5 @@ lint: ## refuse what FORBIDDEN.md names, and run ruff if it is there
 count: ## count commits that change the product, its checks and records
 	@$(PYTHON) -B tests/count.py
 
-holdout: ## run the holdout checks (not for builders)
-	@python3 -B holdout/checks/checks.py
+holdout: ## run the holdout checks (not for builders), all or ONLY="test_..."
+	@python3 -B holdout/checks/run.py $(ONLY)
