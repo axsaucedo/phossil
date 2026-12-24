@@ -30,7 +30,7 @@ The first row that fits decides. A Codex `exec` script and the commands it ran a
 
 **Names.** A session is its id. A subagent is a session of its own whose `parent` is the session that started it. The project is the last folder of the working directory of the record; for a path inside `.github/worktrees` or `.claude/worktrees` it is the repository. `file` is relative to `--home`.
 
-**Reading details.** `week` and `day` are `YYYY-MM-DD`. Times are ISO with an offset. Lines count from 1, blank ones too. The id of a Claude Code subagent is its file name without `agent-`. A session is listed when any of its records falls in the period. If two files start at the same time, the one whose last record is older counts as the original. Records that can't be read are listed in `notes` by file, line and error type, and so is the number of Codex calls without a mark. A refusal with nobody there to ask is by `nobody`.
+**Reading details.** `week` and `day` are `YYYY-MM-DD`. Times are ISO with an offset. Lines count from 1, blank ones too. The id of a Claude Code subagent is its file name without `agent-`. A session is listed when any of its records falls in the period. If two files start at the same time, the one whose last record is older counts as the original. Records that can't be read are listed in `notes` by file, line and error type. A note about something else has no file or line, a fixed name as its `error`, and a `count`, such as `UnmarkedCodexCalls`. That one is large, since a Codex script that ended says nothing about the work in it; its commands are marked. A refusal with nobody there to ask is by `nobody`. A Copilot permission that was cancelled is no refusal.
 
 ## Tokens
 

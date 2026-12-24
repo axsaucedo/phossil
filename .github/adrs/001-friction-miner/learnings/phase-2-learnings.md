@@ -11,4 +11,5 @@
 - 2026-12-24. Every Codex subagent also carries `forked_from_id`. Totals that its file repeats from the parent are left out, as ccusage does. None was seen in real files.
 - 2026-12-24. Codex items for file changes and MCP calls are not counted. ADR-001 names commands only, and none was seen in 30 days. Compressed Codex files are not read either.
 - 2026-12-24. The published sets hold refusals in words. The check that said they hold none had to change with ADR-001.
+- 2026-12-24. A probe meant to print fixed field names also printed about a dozen names of tools and one of an MCP server on the builder's screen, since usage records use them as keys. None is in the repository. A key of a record is data and is printed only when it is on a list.
 - 2026-12-24. Two weeks of all three agents take 20 seconds at a load of about 130.
