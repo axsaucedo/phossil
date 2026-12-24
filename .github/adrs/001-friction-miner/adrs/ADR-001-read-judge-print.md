@@ -15,7 +15,7 @@ A call has an agent, session, project, tool, target, start, end, outcome, cause,
 
 | Outcome | Claude Code | Copilot | Codex |
 |---|---|---|---|
-| refused | `toolDenialKind`: `permission-rule` by rule, `automode-blocked` by classifier, `automode-unavailable` by nobody, `user-rejected` by owner | not seen on a call | command status `declined`: owner if the text says "rejected by user", classifier if "automatic approval review", else rule |
+| refused | `toolDenialKind`: `permission-rule` by rule, `automode-blocked` by classifier, `automode-unavailable` by nobody, `user-rejected` by owner. Older files lack the field: then a flagged result that starts with "The user doesn't want to proceed" or "The user doesn't want to take this action" is by owner | not seen on a call | command status `declined`: owner if the text says "rejected by user", classifier if "automatic approval review", else rule |
 | stopped | `toolDenialKind` `interrupted` or `cancelled` | none | none |
 | not_run | flagged, and the text starts (after an optional `<tool_use_error>`) with "This call has not run", "This code was not run" or "Blocked" | none | none |
 | failed | `is_error` is true and none of the above | `success` is false, or `shellExecution.exitCode` is not 0 | command status `failed`; an `exec` whose output starts with "Script failed" |
