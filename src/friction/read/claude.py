@@ -4,7 +4,8 @@ import os
 import re
 from datetime import datetime
 
-from friction.read import Answer, files, join, note, project_of, read_lines, see, tool_name
+from friction.read import Answer, Begin, End, files, join, note, read_lines, see, tool_name
+from friction.rules import STOP, Talk, look, project_of, work
 
 REFUSED = {"permission-rule": "rule", "automode-blocked": "classifier", "automode-unavailable": "nobody", "user-rejected": "owner"}
 STOPPED = ("interrupted", "cancelled")
@@ -15,8 +16,8 @@ USAGE = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_
 
 
 def read(home, since, notes):
-    """Sessions, calls and answers of the files changed since then. What can't be read goes to notes."""
-    sessions, calls, results, answers, seen = {}, {}, {}, {}, set()
+    """Sessions, calls, answers, and stops and corrections, of the files changed since then. What can't be read goes to notes."""
+    sessions, calls, results, answers, asked, said, seen = {}, {}, {}, {}, {}, [], set()
 
     def take(record, line):
         talk = record.get("type") in ("user", "assistant")
@@ -24,33 +25,52 @@ def read(home, since, notes):
             return
         # All that can fail comes first, so a broken record leaves nothing half counted.
         at = datetime.fromisoformat(record["timestamp"]).astimezone()
-        project, message, uuid = project_of(record.get("cwd")), record["message"] if talk else {}, record.get("uuid")
-        content = message.get("content")
-        blocks = [block for block in content if isinstance(block, dict)] if isinstance(content, list) else []
-        made = {block["id"]: tool_name(block["name"]) for block in blocks if block.get("type") == "tool_use"}
-        ended = {block["tool_use_id"]: outcome(block, record.get("toolDenialKind")) for block in blocks if block.get("type") == "tool_result"}
+        folder, message, uuid, outer = record.get("cwd"), record["message"] if talk else {}, record.get("uuid"), record.get("ranByToolUseId")
+        project, blocks = project_of(folder), blocks_of(message)
+        made = {}
+        for block in (block for block in blocks if block.get("type") == "tool_use"):
+            tool, given = tool_name(block["name"]), block.get("input")
+            behind = isinstance(given, dict) and given.get("run_in_background") in (True, "true")
+            made[block["id"]] = Begin(session, project, tool, at, file, line, work(tool, given, folder, behind), outer)
+        answered = record.get("toolUseResult")
+        behind = isinstance(answered, dict) and bool(answered.get("backgroundTaskId") or answered.get("isAsync") is True)
+        ended = {}
+        for block in (block for block in blocks if block.get("type") == "tool_result"):
+            words = words_of(block.get("content"))
+            how, by = outcome(block, words, record.get("toolDenialKind"))
+            ended[block["tool_use_id"]] = End(at, how, by, file, line, *look(words, how), behind)
+        stopped = record.get("type") == "user" and words_of(message.get("content")).startswith(STOP)
+        words = typed(record, blocks) if not parent and not stopped else None
+        hash(outer)
         usage = message.get("usage") or {}
         tokens = tuple(usage.get(name) or 0 for name in USAGE)
         size, key = sum(tokens), (message.get("id") or uuid, record.get("requestId"))
         copy, known = uuid in seen, answers.get(key)
 
         see(sessions, "claude", session, parent, project, file, at)
+        # A copied part is history too: the owner can speak about its calls.
+        talked.calls += [(name, begin.work.kind, begin.work.target) for name, begin in made.items()]
+        about = talked.stop() if stopped else words and talked.says(words, lambda name: name in results and results[name].outcome == "refused")
         if copy:
             return
         if uuid:
             seen.add(uuid)
-        for name, tool in made.items():
-            calls.setdefault(name, (session, project, tool, at, file, line))
-        for name, how in ended.items():
-            results.setdefault(name, (at, *how, file, line))
+        if about:
+            said.append(("stopped" if stopped else "corrected", about, session, file, line, at))
+        asked.setdefault(key, []).extend(name for name in made if name not in calls)
+        for name, begin in made.items():
+            calls.setdefault(name, begin)
+        for name, end in ended.items():
+            results.setdefault(name, end)
         # An answer is written several times while it grows. The largest record counts, the first of equal ones.
         if size > (sum(known.tokens) if known else 0):
-            answers[key] = Answer("claude", project, at, tokens)
+            answers[key] = Answer("claude", project, at, tokens, asked[key])
 
     for file in files(home, [".claude/projects/**/*.jsonl"], since, notes, copied):
-        session, parent = names(home, file, notes)
+        (session, parent), talked = names(home, file, notes), Talk()
         read_lines(home, file, notes, take)
-    return list(sessions.values()), join("claude", calls, results), list(answers.values())
+    calls, said = join("claude", sessions, calls, results, said)
+    return list(sessions.values()), calls, list(answers.values()), said
 
 
 def main_session(file):
@@ -79,7 +99,7 @@ def names(home, file, notes):
     return session, above
 
 
-def outcome(block, denial):
+def outcome(block, text, denial):
     """(outcome, who refused) of a result."""
     if denial in STOPPED:
         return "stopped", None
@@ -87,9 +107,42 @@ def outcome(block, denial):
         return "refused", REFUSED.get(denial, "other")
     if block.get("is_error") is not True:
         return "ok", None
-    text = block.get("content")
-    if isinstance(text, list):
-        text = next((part["text"] for part in text if part.get("type") == "text"), "")
-    if OWNER.match(text or ""):
+    if OWNER.match(text):
         return "refused", "owner"
-    return "not_run" if NOT_RUN.match(text or "") else "failed", None
+    return "not_run" if NOT_RUN.match(text) else "failed", None
+
+
+def blocks_of(message):
+    content = message.get("content")
+    return [block for block in content if isinstance(block, dict)] if isinstance(content, list) else []
+
+
+def words_of(content):
+    """The text of a message or of a result, which is a string or a list of blocks."""
+    if isinstance(content, list):
+        return "\n".join(part["text"] for part in content if isinstance(part, dict) and part.get("type") == "text" and isinstance(part.get("text"), str))
+    return content if isinstance(content, str) else ""
+
+
+def typed(record, blocks):
+    """What the owner typed on this line of a main session, or None."""
+    origin, queued = record.get("origin"), record.get("attachment")
+    if record.get("entrypoint", "cli") != "cli" or record.get("isMeta") or record.get("isCompactSummary"):
+        return None
+    if record.get("type") == "attachment" and isinstance(queued, dict) and queued.get("type") == "queued_command":
+        return words_of(queued.get("prompt")) if (queued.get("origin") or {}).get("kind") == "human" and not queued.get("isMeta") else None
+    if record.get("type") != "user" or origin and origin.get("kind") != "human" or any(block.get("type") == "tool_result" for block in blocks):
+        return None
+    return words_of(record["message"].get("content"))
+
+
+def text(record, key, signal=None):
+    """The text behind a pointer: the command, the output of this call, or the message."""
+    if record.get("type") == "attachment":
+        return words_of(record["attachment"].get("prompt"))
+    for block in blocks_of(record["message"]):
+        if block.get("type") == "tool_use" and block.get("id") == key:
+            return block["input"].get("command") or json.dumps(block["input"], ensure_ascii=False)
+        if block.get("type") == "tool_result" and block.get("tool_use_id") == key:
+            return words_of(block.get("content"))
+    return words_of(record["message"].get("content"))

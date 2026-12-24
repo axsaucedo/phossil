@@ -43,6 +43,12 @@ def typed(text, at, **more):
     return record("user", text, at, origin={"kind": "human"}, entrypoint="cli", **more)
 
 
+def queued(text, at, kind="human"):
+    """A message typed while the agent works."""
+    return {"type": "attachment", "uuid": f"u{next(numbers)}", "timestamp": utc(at), "cwd": "/work/shop", "entrypoint": "cli",
+            "attachment": {"type": "queued_command", "prompt": text, "origin": {"kind": kind}}}
+
+
 def answer(at, use=(0, 0, 0, 0), calls=(), name=None, **more):
     """One record of an answer. calls is a list of (id, tool) or (id, tool, input)."""
     name = name or f"m{next(numbers)}"
@@ -109,9 +115,9 @@ def told(call, at, text="Script completed", kind="custom_tool_call_output"):
     return entry("response_item", at, type=kind, call_id=call, output=[{"type": "input_text", "text": text}] if kind.startswith("custom") else text)
 
 
-def command(call, at, status="completed", code=0, text="", seconds=2):
+def command(call, at, status="completed", code=0, text="", seconds=2, run="true"):
     begin = int(datetime.datetime.fromisoformat(utc(at)).timestamp() * 1000)
-    item = {"type": "CommandExecution", "id": call, "command": ["bash", "-lc", "true"], "status": status, "exit_code": code, "aggregated_output": text}
+    item = {"type": "CommandExecution", "id": call, "command": ["bash", "-lc", run], "status": status, "exit_code": code, "aggregated_output": text}
     end = datetime.datetime.fromtimestamp(begin / 1000 + seconds, datetime.timezone.utc)
     return entry("event_msg", end.isoformat(), type="item_completed", item=item, started_at_ms=begin, completed_at_ms=begin + 1000 * seconds)
 
@@ -172,7 +178,7 @@ def start(folder, *args, tz="Europe/Berlin", inside=False):
 
 def friction(folder, *args, **how):
     """The JSON of a command, over January 2026 unless the check says otherwise."""
-    if not {"--since", "--until", "--days"} & set(args):
+    if not any(arg.startswith(("--since", "--until", "--days")) for arg in args):
         args += ("--since", "2026-01-01", "--until", "2026-01-31")
     done = start(folder, *args, "--json", **how)
     if done.returncode:

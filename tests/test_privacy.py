@@ -5,10 +5,11 @@ import subprocess
 import sys
 import unittest
 
-from helper import (CODEX, COPILOT, P, PROFILE, ROOT, answer, asked, begun, command, count, ended, entry, event, home, meta, opened, published, record, result, source,
-                    start, told, typed, used)
+from helper import (CODEX, COPILOT, P, PROFILE, ROOT, answer, asked, begun, command, count, ended, entry, event, home, meta, opened, published, queued, record, result, rows,
+                    source, start, told, typed, used)
 
-COMMANDS = ("sessions", "calls", "refusals", "tokens")
+COMMANDS = ("sessions", "calls", "refusals", "tokens", "waiting", "groups")
+JANUARY = ("--since", "2026-01-01", "--until", "2026-01-31")
 MARK = "ZEBRA-7731"
 TRY = """
 import socket, sys
@@ -34,6 +35,7 @@ def all_agents():
                event("permission.completed", "12:03", requestId="r", result={"kind": "denied-" + MARK}),
                event("session.title_changed", "12:04", title=MARK), event("abort", "12:04", reason=MARK), used("12:05", (1, 2, 3, 4)),
                event("session.usage_record", "12:05", usage=MARK), event("tool.execution_start", "12:05", toolCallId={MARK: MARK}, toolName=MARK),
+               begun("c3", "12:05", arguments={"command": f"sleep 5; echo {MARK}"}), ended("c3", "12:06"), event("user.message", "12:06", content=f"no, {MARK}"),
                event("session.shutdown", "12:06", modelMetrics={MARK: MARK}, errorReason=MARK), f'{{"type":"{MARK}\n'.encode(), f'"{MARK}"\n'.encode()]
     codex = [meta("a", "12:00"), entry("response_item", "12:00", type="message", role="user", content=[{"type": "input_text", "text": MARK}]),
              entry("turn_context", "12:00", cwd="/work/shop", summary=MARK, user_instructions=MARK), asked("k1", "12:01", input=MARK), told("k1", "12:02", f"Script failed {MARK}"),
@@ -43,8 +45,15 @@ def all_agents():
              entry("event_msg", "12:03", type="turn_aborted", reason=MARK), count("12:04", (1, 2, 0, 3), (1, 2, 0, 3)),
              entry("event_msg", "12:04", type="token_count", info=MARK), entry("compacted", "12:05", message=MARK, replacement_history=[MARK]),
              entry("turn_context", "12:05", cwd={MARK: MARK}), {**asked("k3", "12:05"), "timestamp": MARK}, f'{{"type":"{MARK}\n'.encode(), MARK.encode()]
-    claude = [answer("12:00", (1, 2, 3, 4), [("t1", "Bash")]), result("t1", "12:01", MARK, error=True, denial="user-rejected")]
+    # Before the broken lines at the end: the last one has no line break.
+    codex[-2:-2] = [command("exec-4", "12:06", run=f"sleep 5; echo {MARK}"), entry("event_msg", "12:07", type="item_completed", item={"type": "UserMessage", "id": "i2", "content": [{"text": f"no, {MARK}"}]})]
+    claude = [answer("12:00", (1, 2, 3, 4), [("t1", "Bash")]), result("t1", "12:01", MARK, error=True, denial="user-rejected"),
+              answer("12:02", calls=[("t2", "Bash", {"command": f"sleep 5; echo {MARK}"})]), result("t2", "12:03", MARK), typed(MARK, "12:04"), queued(f"no, {MARK}", "12:05")]
     return {P + "s1.jsonl": claude, COPILOT + "one/events.jsonl": copilot, CODEX + "a.jsonl": codex}
+
+
+def agents(rows):
+    return {agent for row in rows for agent in row.get("agents") or [row["agent"]]}
 
 
 class Sandbox(unittest.TestCase):
@@ -78,7 +87,11 @@ class Sandbox(unittest.TestCase):
                 args = [command, "--since", "2026-01-01", "--until", "2026-01-31", "--json"]
                 outside, inside = start(folder, *args), start(folder, *args, inside=True)
                 self.assertEqual((inside.returncode, inside.stdout, inside.stderr), (0, outside.stdout, ""))
-                self.assertEqual({row["agent"] for row in json.loads(inside.stdout)["rows"]}, {"claude", "copilot", "codex"}, command)
+                self.assertEqual(agents(json.loads(inside.stdout)["rows"]), {"claude", "copilot", "codex"}, command)
+            for name in [row["id"] for row in rows(folder, "groups")]:
+                args = ["show", name, "--text", *JANUARY]
+                outside, inside = start(folder, *args), start(folder, *args, inside=True)
+                self.assertEqual((inside.returncode, inside.stdout, inside.stderr), (0, outside.stdout, ""))
 
     @source("os")
     def test_make_run_works_and_is_inside(self):
@@ -93,7 +106,12 @@ class Sandbox(unittest.TestCase):
 class Marker(unittest.TestCase):
     @source("ours")
     def test_no_output_holds_text_of_a_session(self):
-        call = {"command": f"echo {MARK}", "description": MARK, "file_path": f"/work/shop/{MARK}.py", "content": MARK}
+        # A path is a target, and targets are shown. So groups see a session whose paths are clean.
+        self.look(f"/work/shop/{MARK}.py", [name for name in COMMANDS if name != "groups"])
+        self.look("/work/shop/a.py", ["groups"])
+
+    def look(self, path, commands):
+        call = {"command": f"echo {MARK}", "description": MARK, "file_path": path, "content": MARK}
         first = answer("12:01", (1, 2, 3, 4), [("t1", "Bash", call), ("t2", "Edit", call), ("t3", "Bash", call), ("t4", "Bash", call)], gitBranch=MARK, slug=MARK)
         first["message"]["content"] += [{"type": "text", "text": MARK}, {"type": "thinking", "thinking": MARK, "signature": MARK}]
         lines = [{"type": "summary", "summary": MARK, "leafUuid": "u0"}, {"type": "custom-title", "customTitle": MARK, "sessionId": "s1"},
@@ -115,7 +133,7 @@ class Marker(unittest.TestCase):
             meta = folder / ".claude/projects" / P / "s1/subagents/agent-a.meta.json"
             for words in (json.dumps({"description": MARK, "name": MARK, "toolUseId": "t1"}), MARK, json.dumps([MARK])):
                 meta.write_text(words)
-                for command in COMMANDS:
+                for command in commands:
                     for shape in ([], ["--json"]):
                         done = start(folder, command, "--since", "2026-01-01", "--until", "2026-01-31", *shape)
                         self.assertEqual((done.returncode, done.stderr), (0, ""))
@@ -134,6 +152,16 @@ class Marker(unittest.TestCase):
                     self.assertNotIn("ZEBRA", done.stdout)
                     for agent in ("claude", "copilot", "codex"):
                         self.assertIn(agent, done.stdout)
+
+    @source("ours")
+    def test_only_show_with_text_prints_text(self):
+        with home(all_agents()) as folder:
+            names = [row["id"] for row in rows(folder, "groups")]
+            for shape in ([], ["--json"]):
+                quiet, loud = start(folder, "show", *names, *JANUARY, *shape), start(folder, "show", *names, "--text", *JANUARY, *shape)
+                self.assertEqual((quiet.returncode, quiet.stderr, loud.returncode, loud.stderr), (0, "", 0, ""))
+                self.assertNotIn("ZEBRA", quiet.stdout)
+                self.assertIn(MARK, loud.stdout)
 
 
 class Lint(unittest.TestCase):
