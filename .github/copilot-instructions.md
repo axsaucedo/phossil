@@ -20,6 +20,7 @@ This repository is built by an autonomous run. The owner is not at the keyboard.
 - **Machine safety.** Temp files go in `./tmp` (gitignored). Never touch the owner's ph daemon or `~/.ph`, his tmux, terminal, shell rc, editor config, agent settings, other repositories, or any real account or live service. No sudo. Do not install system packages; a missing tool is recorded under "Waiting on the owner". Stop every process you start.
 - **Never show secrets.** Never print or list environment variables, tokens, keychains or credential files: no `env`, `printenv`, `set` or `export -p`, and no dumping of variables by prefix. If you must know about one, test only whether it is set, and never show its value.
 - **Check a name before you start it.** Never start a program by a bare name before `type NAME` shows that it is not the owner's alias or function for a real account or profile.
+- **Share the machine.** About ten other runs share this laptop. At most two workers at once. Every test, spike, fuzz or generated-case run uses at most two parallel jobs and does not start hundreds of short processes. Keep a reference program running and reuse it where you can, instead of starting it per case. Under this load a timeout in a check is suspect: run it again alone before you call it a failure.
 - **Writing.** Short plain sentences, present tense, no em-dashes, straight quotes, no hard-wrapped Markdown. Code comments say why, not what.
 
 ## Commands
