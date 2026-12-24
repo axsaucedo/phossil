@@ -70,13 +70,17 @@ For `blind4` the folder is `-work-kilnlog`.
 
 ```sh
 make holdout                                  # this checkout
+make holdout ONLY="test_waiting test_groups"  # some checks
 FRICTION_ROOT=/path/to/checkout make holdout  # the program of another checkout
 ```
 
 They start `python3 -B -m friction` from outside on made-up sessions, one process at a time. They need Python, `jq`, `ccusage` and macOS `sandbox-exec`. Made-up files live in `./tmp` for the length of a check. The program and ccusage get a made-up home folder, so no real session is read.
 
 - `checks/sessions.py` makes the session files of the three agents, with the traps from the format notes.
-- `checks/checks.py` holds the checks and the runner, which ends with the count per source of truth and per intent.
+- `checks/checks.py` holds the first round: a person's work over several steps.
+- `checks/ordinary.py` holds the ordinary ways to call the program and the ordinary things sessions hold, with a subtest per agent.
+- `checks/recorded.py` runs on the four published sets and uses only their shape, so sets 3 and 4 stay unspent.
+- `checks/tools.py` starts the program. `checks/run.py` runs the checks and counts them per source of truth and per intent.
 
 | Check | Intents | Source of truth |
 |---|---|---|
@@ -94,5 +98,30 @@ They start `python3 -B -m friction` from outside on made-up sessions, one proces
 | `test_report` | 11 | ours |
 | `test_nothing_leaves` | 12 | os |
 | `test_no_text_is_shown` | 12, 9 | ours |
+| `test_forms_of_counts` | 1, 2, 3, 8 | ours |
+| `test_forms_of_friction` | 5, 7, 11 | ours |
+| `test_days_of_sessions` | 1 | ours |
+| `test_days_of_groups` | 7 | ours |
+| `test_nothing_to_count` | 1, 2, 3, 8 | ours |
+| `test_nothing_to_report` | 5, 7, 10, 11 | ours |
+| `test_one_agent_only` | 1, 5, 7, 10, 11 | ours |
+| `test_head_of_sessions` | 1, 11 | ours |
+| `test_head_of_groups` | 7, 9, 11 | ours |
+| `test_sessions_in_detail` | 1 | ours |
+| `test_targets_of_commands` | 7 | ours |
+| `test_targets_of_files` | 7, 9 | ours |
+| `test_each_signal` | 4, 6, 7, 9 | ours |
+| `test_owner_words` | 6 | ours |
+| `test_parallel_waits` | 5 | ours |
+| `test_waiting_commands` | 5 | ours |
+| `test_period_cuts` | 2, 4, 5, 9 | ours |
+| `test_tokens_of_scripts` | 8 | ours |
+| `test_compare_in_detail` | 10 | ours |
+| `test_show_in_detail` | 9 | ours |
+| `test_published_counts` | 1, 2, 3 | data |
+| `test_published_pointers` | 4, 7, 9 | data |
+| `test_published_reports` | 10, 11 | data |
+
+Four checks need only the Claude Code counts: `test_forms_of_counts`, `test_days_of_sessions`, `test_head_of_sessions` and `test_published_counts`. `test_nothing_to_count` needs only the four count commands.
 
 Each check first compares its made-up files with the planted answer, by a direct count, `jq` or ccusage. A message that starts with "the made-up files are wrong" is a fault of the check and not of the program. ccusage 20.0.46 skips Claude Code lines that have spaces between JSON fields, as the published key sets do, so the made-up files have none.
