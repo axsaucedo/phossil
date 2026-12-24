@@ -18,7 +18,7 @@ def masked: test("(^|\n)(FAIL|--- FAIL|make: [*]{3}|panic: |Traceback [(]most)")
 fromjson? | objects | select(.timestamp) | """
 CLAUDE = SHARED + r""". as $r | (input_filename | contains("/subagents/")) as $sub | [input_filename, input_line_number, .timestamp, {uuid,
   calls: [select(.type == "assistant") | .message.content | arrays | .[] | objects | select(.type == "tool_use")
-    | [.id, .name, .input.command?, (.input.run_in_background? | . == true or . == "true"), $r.ranByToolUseId, null]],
+    | [.id, .name, ((.input | objects | .command) // null), ((.input | objects | .run_in_background | . == true or . == "true") // false), $r.ranByToolUseId, null]],
   ends: [select(.type == "user") | .message.content | arrays | .[] | objects | select(.type == "tool_result") | (.content | text) as $t
     | [.tool_use_id, .is_error == true, ($r.toolDenialKind != null or ($t | test("^\\s*The user doesn't want to (proceed|take this action)"))),
        ($t | test("^\\s*(<tool_use_error>)?\\s*(This call has not run|This code was not run|Blocked)")), ($t | masked),
@@ -27,7 +27,8 @@ CLAUDE = SHARED + r""". as $r | (input_filename | contains("/subagents/")) as $s
   owner: (($sub | not) and (.entrypoint // "cli") == "cli" and ((.type == "user" and ((.origin.kind? // "human") == "human") and .isMeta != true and .isCompactSummary != true
     and ([.message.content | arrays | .[] | select(.type? == "tool_result")] == [])) or (.attachment.type? == "queued_command" and .attachment.origin.kind? == "human")))}]"""
 COPILOT = SHARED + r""".data as $d | [input_filename, input_line_number, .timestamp, {uuid: .id, agent: .agentId,
-  calls: [select(.type == "tool.execution_start") | [$d.toolCallId, $d.toolName, $d.arguments.command?, ($d.arguments.mode? as $m | $m == "async" or $m == "background" or $d.arguments.detach? == true), null, null]],
+  calls: [select(.type == "tool.execution_start") | [$d.toolCallId, $d.toolName, (($d.arguments | objects | .command) // null),
+    (($d.arguments | objects | .mode == "async" or .mode == "background" or .detach == true) // false), null, null]],
   ends: [select(.type == "tool.execution_complete") | [$d.toolCallId, ($d.success == false or ($d.shellExecution.exitCode // 0) != 0), false, false, ($d.result.content? // "" | masked), false, null]],
   stopped: (.type == "abort"), owner: (.type == "user.message" and $d.source == null and .agentId == null)}]"""
 CODEX = SHARED + r""".payload as $p | ($p.type? == "item_completed" and $p.item.type == "CommandExecution") as $ran | [input_filename, input_line_number, .timestamp, {uuid: null,
@@ -67,7 +68,8 @@ def simple(run):
             end = found and found[1]
         elif line.strip() == end:
             end = None
-    lexer = shlex.shlex("\n".join(kept), posix=True, punctuation_chars=";&|()\n")
+    # shlex takes a sign such as the one in ${#name} for a comment.
+    lexer = shlex.shlex(re.sub(r"(?<=[^\s;&|()])#", "_", "\n".join(kept)), posix=True, punctuation_chars=";&|()\n")
     lexer.whitespace, lexer.whitespace_split = " \t\r", True
     parts = [[]]
     try:
