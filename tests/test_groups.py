@@ -307,7 +307,8 @@ class Targets(unittest.TestCase):
     }
     SECRETS = ("TOKEN=%s make a", "export TOKEN=%s; make a", "make a --password %s", "make a -p%s", "make a https://u:%s@host/x?key=%s", "make a 'unclosed %s", 'make a "unclosed %s; %s',
                "make a <<< %s", "make a <<EOF\n%s\nEOF", "make a <<EOF\n%s", "X=(%s %s) make a", "make a | %s", "make a # %s", "env TOKEN=%s make a", "make a > %s", "PW='x %s' make a",
-               "curl() { :; }; make a $(echo %s)", "make a $B; echo '%s", "make a &>%s")
+               "curl() { :; }; make a $(echo %s)", "make a $B; echo '%s", "make a &>%s", 'make a "$(echo "x; %s y")"',
+               'make a "$(echo "x (%s; %s y)")"', 'make a "`echo "x; %s y"`"')
     ODD = ("./%s=x y", "%s! a", "'my %s tool' a", "https://u:%s@host/run a", "$%s a", "A%s a", "git A%s", "make --token=%s", "git %s=1")
 
     def failed(self, commands, folder):
@@ -339,10 +340,12 @@ class Targets(unittest.TestCase):
     @source("ours")
     def test_very_long_lines_do_not_hang(self):
         long = ["a " * 200_000, "'" * 200_001, "$(" * 100_000, "<<x\n" * 100_000, "for sleep " * 40_000, "\\" * 200_001, '"\\' * 100_000, "make a " + "x" * 400_000, "FOO=" * 100_000, "bash -c " * 50_000,
-                "'\"" * 100_000, "timeout " * 50_000, "a=(" * 100_000]
+                "'\"" * 100_000, "timeout " * 50_000, "a=(" * 100_000,
+                '"$(' * 100_000, '"' + '$(a "b" (c) ' * 30_000, '"$(' + "$() (a) " * 30_000]
         lines = [typed("go", "11:00")]
         for number, run in enumerate(long):
             lines += [shell(f"t{number}", "12:00", run), result(f"t{number}", "12:01", run * 2, error=number % 2 > 0), typed("no " + run, "12:02"), typed(run, "12:03")]
+        lines += [edits("e1", "12:04", "/work/shop" + "/a" * 100_000), result("e1", "12:05", error=True)]
         with home({P + "s1.jsonl": lines}) as folder:
             begin = time.monotonic()
             self.assertGreater(len(rows(folder, "groups")), 0)

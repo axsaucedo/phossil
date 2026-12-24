@@ -42,9 +42,9 @@ VALUED = {name: set(options.split()) for name, options in {**STARTERS, **SECOND}
 PROGRAM, PLAIN = re.compile(r"[a-z0-9_][a-z0-9._+-]{0,39}"), re.compile(r"(?=.{1,30}$)[a-z]+(?:[-_][a-z]+)*")
 ASSIGNMENT = re.compile(r"\w+(?:\[[^\]]*\])?\+?=")
 DOCUMENT = re.compile(r"(?<!<)<<-?[ \t]*[\"'\\]?([A-Za-z_][\w-]*)")
-# No two branches can take the same text, so a long line costs one pass.
+# No two branches can take the same text, so a long line costs one pass. Quotes start anew in a $( ) that stands in quotes.
 TOKEN = re.compile(r"\\\n|[^\S\n]+|#[^\n]*|(?P<redirect>&?>>?&?|\d*[<>]+&?)|(?P<cut>\n|&&|\|[|&]?|;+|&|[()])"
-                   r"""|(?P<word>(?:\\.|'[^']*'?|"(?:[^"\\]|\\.)*"?|`[^`]*`?|[^\s;&|()<>'"`\\])+)""", re.S)
+                   r"""|(?P<word>(?:\\.|'[^']*'?|"(?:[^"\\$`]|\\.|`[^`]*`?|\$\((?:[^()"]|"[^"]*"|\([^()]*\))*\)|\$)*"?|`[^`]*`?|[^\s;&|()<>'"`\\])+)""", re.S)
 
 WORKTREE = re.compile(r"(.*?/[^/]+)/\.(?:github|claude)/worktrees(?:/[^/]+|/?$)")
 
@@ -87,7 +87,9 @@ def project_of(folder):
 def file_target(path, folder):
     if not folder or path.startswith("~"):
         return "outside"
-    root, path = root_of(folder), WORKTREE.sub(r"\1", os.path.normpath(os.path.join(folder, path)), count=1)
+    root, path = root_of(folder), os.path.normpath(os.path.join(folder, path))
+    tree = WORKTREE.match(path)
+    path = tree[1] + path[tree.end():] if tree else path
     return project_of(root) + path[len(root):] if path.startswith(root + "/") else "outside"
 
 
