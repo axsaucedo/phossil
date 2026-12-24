@@ -7,6 +7,7 @@ import sys
 import time
 
 import live_groups
+import live_report
 from helper import ccusage, home, start, tokens, total
 
 HOME = pathlib.Path.home()
@@ -123,6 +124,7 @@ def closed_sessions():
     return [[pathlib.Path(file).relative_to(HOME) for file in group] for group in groups]
 
 
+live_report.check(compare, since, until)
 live_groups.check(compare, lines, changed, inside, PERIOD)
 
 begin = time.monotonic()
