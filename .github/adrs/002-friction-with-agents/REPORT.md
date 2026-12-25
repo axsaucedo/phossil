@@ -32,7 +32,7 @@ On your whole history, an archive of tens of thousands of files and tens of GB, 
 
 - **Tokens** are within 0.005% of ccusage on your real files. **Dollars** are not: ccusage 'offline' knows no price for Opus 5.6, Fable 5.2 and Sonnet 5.6 and counts them as nothing. For the models it does know, both agree.
 - **Calls and failures** equal version 1 on made-up sessions, as long as records are of the common kind. The viewer sees more than version 1 since today: Codex failures told only in the output, and Copilot refusals that version 1 counts twice. On real files the two are not compared again.
-- **34 checks** drive the real program in a terminal line. Of these, 11 compare with the session files, 3 with another program run live, 3 with the system, 1 with a published price list, and 16 only with our own rule.
+- **34 checks** drive the real program in a terminal line. Of these, 13 compare with the session files, 3 with another program run live, 3 with the system, 1 with a published price list, and 14 only with our own rule.
 - **A fresh worker** tried to break it and found 33 things, some serious: one damaged date stopped all reading, and a name in a session file could steer the terminal. 29 are mended and most have a check.
 
 ## Known and left
