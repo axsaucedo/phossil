@@ -10,3 +10,6 @@
 - 2026-12-25. DuckDB lets one process write a file, and no other process may open it meanwhile. Two viewers on one index do not work without a further step. SQLite has no such limit.
 - 2026-12-25. ph says the session id of each pane (`ph ls --json`), so a past session and a live pane are tied by one comparison. A fake agent needs only the name `claude` and a session file for its process.
 - 2026-12-25. A picture of a terminal made by cutting the byte stream at any place breaks characters. The driver first blamed the viewer for a shifted row that was its own fault.
+- 2026-12-25. Made-up sessions hide what real files hold. Bare counts by agent on the real ones showed at once that calls were counted twice, from records that repeat what was sent to the model. Count on real files early, without reading text.
+- 2026-12-25. A failing test looked like a stale number and was a leak: records that name no folder slipped through after a session went to a folder off the list. Ask why a number changed before changing it.
+- 2026-12-25. agent_data is a public repository. A commit there must not hold numbers from the owner's own files. One did for a minute, was never pushed, and is reworded.
