@@ -7,3 +7,6 @@
 - 2026-12-25. Reading is not the slow part. The extension with `read_calls` reads 6.2 GB in 1.8 s in parallel. AgentsView needs 189 s for the same files, mostly for its index of all the text.
 - 2026-12-25. With the start and the end of each output, 1,500 characters each, the index is 120 MB instead of 2.9 GB, and a search in it 0.25 s instead of 1.8 s. What stands in the middle of a long output is not found.
 - 2026-12-25. AgentsView counts none of 306 Codex failures in the large archive, now that its records are complete. The first count in round 2 was right about the kind and too kind about the number.
+- 2026-12-25. DuckDB lets one process write a file, and no other process may open it meanwhile. Two viewers on one index do not work without a further step. SQLite has no such limit.
+- 2026-12-25. ph says the session id of each pane (`ph ls --json`), so a past session and a live pane are tied by one comparison. A fake agent needs only the name `claude` and a session file for its process.
+- 2026-12-25. A picture of a terminal made by cutting the byte stream at any place breaks characters. The driver first blamed the viewer for a shifted row that was its own fault.
