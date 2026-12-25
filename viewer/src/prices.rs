@@ -49,9 +49,10 @@ pub fn name(model: &str) -> String {
     }
 }
 
-/// Dollars for input, output, written and read tokens, or None for a model without a known price.
-pub fn cost(model: &str, [input, output, written, read]: [i64; 4]) -> Option<f64> {
+/// Dollars for input, output, written and read tokens, or None for a model without a known price. Of what was written to
+/// the cache, long is for an hour, and that costs twice the input.
+pub fn cost(model: &str, [input, output, written, read]: [i64; 4], long: i64) -> Option<f64> {
     let name = name(model);
     let (_, a, b, c, d) = PRICES.iter().find(|one| one.0 == name)?;
-    Some((input as f64 * a + written as f64 * b + read as f64 * c + output as f64 * d) / 1e6)
+    Some(((input + 2 * long) as f64 * a + (written - long) as f64 * b + read as f64 * c + output as f64 * d) / 1e6)
 }

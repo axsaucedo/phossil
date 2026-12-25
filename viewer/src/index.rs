@@ -11,17 +11,18 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{RecvTimeoutError, sync_channel};
 use std::time::{Duration, Instant};
 
-const VERSION: i64 = 2;
+/// Rises with every change of the tables, of how something is read, and of the prices, since costs are stored.
+const VERSION: i64 = 3;
 /// Says that a database is an index of ours, so that no other file is ever taken for one.
 const OURS: i64 = 0x5e55_1045;
 const SCHEMA: &str = "
 create table files(path text primary key, size int, mtime int, lines int, tail int, s int) without rowid;
-create table sessions(s integer primary key, key text, agent text, parent text, helper int, attended int, folder text, project text, branch text, title text, path text,
-  start int, end int, calls int, failed int, refused int, waited int, spoken int, input int, output int, written int, cached int, model text);
+create table sessions(s integer primary key autoincrement, key text, agent text, parent text, helper int, attended int, folder text, project text, branch text, title text, path text,
+  start int, end int, calls int, failed int, refused int, waited int, spoken int, input int, output int, written int, cached int, model text, cost real);
 create table said(id integer primary key, s int, line int, who int, at int, text text);
 create table calls(id integer primary key, s int, line int, at int, ms int, day int, hour int, tool text, what text, outcome text, by text, wait text, size int, use_id text, place int, length int, copy int);
-create table used(answer text unique, s int, at int, day int, hour int, model text, input int, output int, written int, cached int);
-create index said_s on said(s, line); create index calls_s on calls(s, line); create index used_s on used(s); create index calls_use on calls(use_id); create index sessions_key on sessions(key); create index calls_day on calls(day);
+create table used(id integer primary key, answer text, s int, day int, model text, input int, output int, written int, cached int, long int, copy int, unique(answer, s));
+create index said_s on said(s, line); create index calls_s on calls(s, line); create index used_s on used(s); create index calls_use on calls(use_id); create index sessions_key on sessions(key); create index calls_day on calls(copy, day, s, tool, outcome, wait, ms); create index said_at on said(who, at, s);
 create virtual table words using fts5(text, content='', contentless_delete=1, prefix='2 3');
 ";
 /// Item ids fall for what is read the first time and rise for what comes later, so the highest is always about the newest.
@@ -35,6 +36,8 @@ pub struct Index {
     homes: Homes,
     hot: Vec<Found>,
     last_scan: Option<Instant>,
+    /// The files that could not be read the last time. They are tried again.
+    pub unread: Vec<String>,
 }
 
 struct Found {
@@ -42,6 +45,7 @@ struct Found {
     path: String,
     size: i64,
     mtime: i64,
+    id: (u64, u64),
 }
 
 #[derive(Default, Debug, Clone, Copy)]
@@ -71,17 +75,25 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     Ok(db)
 }
 
+/// Only an empty file or an index is written to. Another file is not even opened for writing.
+fn is_ours(path: &Path) -> rusqlite::Result<()> {
+    if !std::fs::metadata(path).is_ok_and(|about| about.len() > 0) {
+        return Ok(());
+    }
+    let db = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    db.busy_timeout(Duration::from_secs(20))?;
+    let ours: i64 = db.query_row("pragma application_id", [], |row| row.get(0))?;
+    let tables: i64 = db.query_row("select count(*) from sqlite_master", [], |row| row.get(0))?;
+    if ours == OURS || tables == 0 { Ok(()) } else { Err(rusqlite::Error::InvalidParameterName("this is a database of another program".into())) }
+}
+
 impl Index {
     pub fn new(path: &Path, homes: Homes) -> rusqlite::Result<Index> {
+        is_ours(path)?;
         let mut db = open(path)?;
         // A lock first: two viewers can start at the same moment.
         let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let version: i64 = tx.query_row("pragma user_version", [], |row| row.get(0))?;
-        let ours: i64 = tx.query_row("pragma application_id", [], |row| row.get(0))?;
-        let tables: i64 = tx.query_row("select count(*) from sqlite_master", [], |row| row.get(0))?;
-        if ours != OURS && tables > 0 {
-            return Err(rusqlite::Error::InvalidParameterName("this is a database of another program".into()));
-        }
         if version != VERSION {
             // It is only a copy, so another version of it is thrown away and read again.
             for table in ["files", "sessions", "said", "calls", "used", "words"] {
@@ -92,7 +104,7 @@ impl Index {
             tx.pragma_update(None, "application_id", OURS)?;
         }
         tx.commit()?;
-        Ok(Index { db, homes, hot: Vec::new(), last_scan: None })
+        Ok(Index { db, homes, hot: Vec::new(), last_scan: None, unread: Vec::new() })
     }
 
     fn scan(&mut self) -> Vec<Found> {
@@ -102,7 +114,11 @@ impl Index {
             return self.hot.iter().filter_map(look).collect();
         }
         self.last_scan = Some(Instant::now());
-        self.homes.0.iter().flat_map(|(agent, base)| session_files(base, Some(agent))).filter_map(|file| look_at(&file)).collect()
+        self.homes.0.iter().flat_map(|(agent, base)| session_files(base, Some(agent))).filter_map(|file| look_at(&file)).filter({
+            // A link to a file, or to its folder, is not another session.
+            let mut seen = std::collections::HashSet::new();
+            move |one| seen.insert(one.id)
+        }).collect()
     }
 
     /// Reads what is new. tell() hears how far it is, and stops it by saying false.
@@ -130,6 +146,7 @@ impl Index {
             let day_ago = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |now| now.as_millis() as i64) - 86_400_000;
             self.hot = found.iter().filter(|one| one.mtime > day_ago).map(Found::again).collect();
         }
+        self.unread.clear();
         let first = known.is_empty();
         let mut new: Vec<Found> = found.into_iter().filter(|one| known.get(&one.path).is_none_or(|(size, mtime, _)| (*size, *mtime) != (one.size, one.mtime))).collect();
         new.sort_by_key(|one| -one.mtime);
@@ -147,7 +164,7 @@ impl Index {
                         let at = next.fetch_add(1, Ordering::Relaxed);
                         let Some(one) = new.get(at) else { break };
                         // One strange file must not end the reading of all others.
-                        let read = std::panic::catch_unwind(|| session::read(&one.file)).ok().flatten();
+                        let read = std::panic::catch_unwind(|| session::read(&one.file)).unwrap_or_else(|_| Some(Session::default()));
                         if send.send((at, read)).is_err() {
                             break;
                         }
@@ -180,7 +197,7 @@ impl Index {
                 }
             }
         })?;
-        Ok(done)
+        Ok(done - self.unread.len())
     }
 
     fn write(&mut self, new: &[Found], known: &HashMap<String, (i64, i64, i64)>, batch: Vec<(usize, Option<Session>)>, first: bool) -> rusqlite::Result<()> {
@@ -203,8 +220,9 @@ impl Index {
                     let lines = lines.filter(|(size, _)| before() == Some(tail(&one.path, *size))).map(|(_, lines)| lines);
                     put(&tx, one, session, lines, &mut id)?;
                 }
+                None => self.unread.push(one.path.clone()),
                 // Nothing in it for a person to see. It is noted, so that it is not read again.
-                _ => {
+                Some(_) => {
                     forget(&tx, &one.path)?;
                     tx.execute("insert or replace into files values(?,?,?,0,0,null)", params![one.path, one.size, one.mtime])?;
                 }
@@ -221,9 +239,9 @@ impl Found {
 }
 
 fn look_at(file: &SessionFile) -> Option<Found> {
-    let about = std::fs::metadata(&file.path).ok()?;
+    let about = std::fs::metadata(&file.path).ok().filter(|about| about.is_file())?;
     let copy = SessionFile { provider: file.provider, session_id: file.session_id.clone(), is_agent: file.is_agent, path: file.path.clone() };
-    Some(Found { path: file.path.to_string_lossy().into_owned(), size: about.len() as i64, mtime: about.mtime() * 1000 + about.mtime_nsec() / 1_000_000, file: copy })
+    Some(Found { path: file.path.to_string_lossy().into_owned(), size: about.len() as i64, mtime: about.mtime() * 1000 + about.mtime_nsec() / 1_000_000, id: (about.dev(), about.ino()), file: copy })
 }
 
 /// A number for the last bytes before a place in a file.
@@ -248,6 +266,10 @@ fn forget(tx: &Connection, path: &str) -> rusqlite::Result<()> {
 
 fn empty(tx: &Connection, s: i64) -> rusqlite::Result<()> {
     tx.execute("delete from words where rowid in (select id from said where s=?1 union all select id from calls where s=?1)", [s])?;
+    // What a forked session has too counts there from now on.
+    for (table, name) in [("calls", "use_id"), ("used", "answer")] {
+        tx.execute(&format!("update {table} set copy=0 where id in (select min(o.id) from {table} c join {table} o on o.{name}=c.{name} and o.s<>c.s where c.s=? and c.copy=0 group by c.{name})"), [s])?;
+    }
     for table in ["said", "calls", "used"] {
         tx.execute(&format!("delete from {table} where s=?"), [s])?;
     }
@@ -259,7 +281,8 @@ fn put(tx: &Connection, one: &Found, mut session: Session, lines: Option<i64>, i
     let s: Option<i64> = tx.query_row("select s from files where path=?", [&one.path], |row| row.get::<_, Option<i64>>(0)).optional()?.flatten();
     let s = match s {
         Some(s) => s,
-        None => tx.query_row("select ifnull(max(s), 0) + 1 from sessions", [], |row| row.get(0))?,
+        // A number is never given twice, since a viewer can have a session open that is gone.
+        None => tx.query_row("select ifnull(max(seq), 0) + 1 from sqlite_sequence where name='sessions'", [], |row| row.get(0))?,
     };
     let mut lines = lines.unwrap_or(0);
     if lines > 0 {
@@ -277,34 +300,39 @@ fn put(tx: &Connection, one: &Found, mut session: Session, lines: Option<i64>, i
             (start, end) = (start.min(at), end.max(at));
         }
     };
+    // What has no time of its own gets that of what stood before it.
+    let dated = |text: Option<&str>, before: &mut i64| {
+        *before = text.and_then(millis).filter(|at| *at > 0).unwrap_or(if *before > 0 { *before } else { one.mtime });
+        *before
+    };
     let title = session.title.take().filter(|title| !title.trim().is_empty()).or_else(|| {
         let first = |who| session.said.iter().find(|said| said.who == who).map(|said| line_of(&said.text, 300));
         first(Who::Person).or_else(|| first(Who::Program)).or_else(|| first(Who::Agent))
     });
-    let mut spoken = 0;
+    let (mut spoken, mut before) = (0, 0);
     {
         let mut said_in = tx.prepare_cached("insert into said values(?,?,?,?,?,?)")?;
         let mut words_in = tx.prepare_cached("insert into words(rowid, text) values(?,?)")?;
         for said in &session.said {
-            let at = said.at.as_deref().and_then(millis).unwrap_or(0);
+            let at = dated(said.at.as_deref(), &mut before);
             times(at);
             spoken += (said.who == Who::Person) as i64;
             if said.line > lines {
                 *id += 1;
                 said_in.execute(params![*id, s, said.line, said.who as i64, at, said.text])?;
-                words_in.execute(params![*id, said.text])?;
+                words_in.execute(params![*id, spread(&said.text)])?;
             }
         }
     }
-    let (mut failed, mut refused, mut waited) = (0, 0, 0);
+    let (mut failed, mut refused, mut waited, mut before) = (0, 0, 0, 0);
     let root = root_of(session.folder.as_deref().unwrap_or(""));
     {
         let mut call_in = tx.prepare_cached("insert into calls values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")?;
         let mut copy = tx.prepare_cached("select 1 from calls where use_id=? and s<>? limit 1")?;
         let mut words_in = tx.prepare_cached("insert into words(rowid, text) values(?,?)")?;
-        let mut open = tx.prepare_cached("select id, outcome from calls where s=? and line=? and use_id is ?")?;
+        let mut open = tx.prepare_cached("select id, outcome, place, copy from calls where s=? and line=? and use_id is ?")?;
         for call in &session.calls {
-            let begin = call.started_at.as_deref().and_then(millis).unwrap_or(0);
+            let begin = dated(call.started_at.as_deref(), &mut before);
             let took = call.ended_at.as_deref().and_then(millis).map(|end| (end - begin).max(0));
             times(begin);
             times(begin + took.unwrap_or(0));
@@ -313,56 +341,55 @@ fn put(tx: &Connection, one: &Found, mut session: Session, lines: Option<i64>, i
             failed += (call.outcome == "failed") as i64;
             refused += (call.outcome == "refused") as i64;
             waited += if wait.is_some() { took.unwrap_or(0) } else { 0 };
-            let mut mine = None;
+            let (place, length) = call.result_line.and_then(|line| session.places.get(&line)).copied().unwrap_or((0, 0));
+            let mut known = None;
             if call.line_number <= lines {
-                // Known already. Only a call that has ended since is written again.
-                let (old, outcome): (i64, String) = match open.query_row(params![s, call.line_number, call.tool_use_id], |row| Ok((row.get(0)?, row.get(1)?))).optional()? {
-                    Some(old) => old,
-                    None => continue,
-                };
-                if outcome != "unfinished" || call.outcome == "unfinished" {
-                    continue;
-                }
+                // Known already. Only a call whose end is told since, or told better, is written again.
+                let old: Option<(i64, String, i64, bool)> = open.query_row(params![s, call.line_number, call.tool_use_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))).optional()?;
+                let Some((old, _, _, copied)) = old.filter(|(_, outcome, at, _)| outcome != call.outcome || *at != place as i64) else { continue };
                 tx.execute("delete from words where rowid=?", [old])?;
                 tx.execute("delete from calls where id=?", [old])?;
-                mine = Some(old);
+                known = Some((old, copied));
             }
-            let mine = mine.unwrap_or_else(|| {
-                *id += 1;
-                *id
-            });
+            let (mine, copied) = match known {
+                Some(known) => known,
+                None => {
+                    *id += 1;
+                    (*id, copy.exists(params![call.tool_use_id, s])?)
+                }
+            };
             let (day, hour) = day_hour(begin);
             let output = call.output.as_deref().unwrap_or("");
-            let (place, length) = call.result_line.and_then(|line| session.places.get(&line)).copied().unwrap_or((0, 0));
-            let copied = copy.exists(params![call.tool_use_id, s])?;
-            call_in.execute(params![mine, s, call.line_number, begin, took, day, hour, call.tool_name, what, call.outcome, call.refused_by, wait, output.len() as i64, call.tool_use_id, place as i64, length as i64, copied])?;
-            words_in.execute(params![mine, format!("{}\n{}\n{}", call.tool_name.as_deref().unwrap_or(""), what, output)])?;
+            call_in.execute(params![mine, s, call.line_number, begin, took, day, hour, call.tool_name.as_deref().map(plain), what, call.outcome, call.refused_by, wait, output.len() as i64, call.tool_use_id, place as i64, length as i64, copied])?;
+            words_in.execute(params![mine, spread(&format!("{}\n{}\n{}", call.tool_name.as_deref().unwrap_or(""), what, output))])?;
         }
     }
-    let mut sums = [0i64; 4];
+    let (mut sums, mut cost, mut before) = ([0i64; 4], None, 0);
     let mut models: HashMap<&str, i64> = HashMap::new();
     {
-        let mut used_in = tx.prepare_cached("insert into used values(?,?,?,?,?,?,?,?,?,?) on conflict(answer) do update set input=max(input, excluded.input), output=max(output, excluded.output), written=max(written, excluded.written), cached=max(cached, excluded.cached)")?;
+        let mut used_in = tx.prepare_cached("insert into used(answer, s, day, model, input, output, written, cached, long, copy) values(?1,?2,?3,?4,?5,?6,?7,?8,?9,exists(select 1 from used where answer=?1 and s<>?2)) on conflict(answer, s) do update set input=excluded.input, output=excluded.output, written=excluded.written, cached=excluded.cached, long=excluded.long")?;
         for (n, use_) in session.usage.iter().enumerate() {
-            let at = use_.timestamp.as_deref().and_then(millis).unwrap_or(0);
+            let at = dated(use_.timestamp.as_deref(), &mut before);
             times(at);
             for (sum, tokens) in sums.iter_mut().zip(use_.tokens) {
                 *sum += tokens;
             }
             *models.entry(use_.model.as_deref().unwrap_or("")).or_default() += use_.tokens[1];
-            let (day, hour) = day_hour(at);
-            used_in.execute(params![answer(use_, &session.id, n), s, at, day, hour, use_.model, use_.tokens[0], use_.tokens[1], use_.tokens[2], use_.tokens[3]])?;
+            if let Some(one) = crate::prices::cost(use_.model.as_deref().unwrap_or(""), use_.tokens, use_.long) {
+                cost = Some(cost.unwrap_or(0.0) + one);
+            }
+            used_in.execute(params![answer(use_, &session.id, n), s, day_hour(at).0, use_.model.as_deref().map(plain), use_.tokens[0], use_.tokens[1], use_.tokens[2], use_.tokens[3], use_.long])?;
         }
     }
-    let model = models.into_iter().max_by_key(|(_, tokens)| *tokens).map(|(model, _)| model.to_string());
+    let model = models.into_iter().max_by_key(|(_, tokens)| *tokens).map(|(model, _)| plain(model));
     if end == 0 {
         (start, end) = (one.mtime, one.mtime);
     }
     tx.execute(
-        "insert or replace into sessions values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "insert or replace into sessions values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         params![
-            s, session.id, one.file.provider.name(), session.parent, session.parent.is_some(), session.attended, session.folder, project_of(root), session.branch, title, one.path,
-            start, end, session.calls.len() as i64, failed, refused, waited, spoken, sums[0], sums[1], sums[2], sums[3], model
+            s, plain(&session.id), one.file.provider.name(), session.parent.as_deref().map(plain), session.parent.is_some(), session.attended, session.folder.as_deref().map(plain), plain(project_of(root)), session.branch.as_deref().map(plain), title, one.path,
+            start, end, session.calls.len() as i64, failed, refused, waited, spoken, sums[0], sums[1], sums[2], sums[3], model, cost
         ],
     )?;
     tx.execute("insert or replace into files values(?,?,?,?,?,?)", params![one.path, one.size, one.mtime, session.lines, tail(&one.path, one.size), s])?;
@@ -394,7 +421,48 @@ fn what(call: &CallRow) -> String {
     };
     // Codex wraps a command in a shell of its own.
     let text = text.strip_prefix("bash -lc ").or_else(|| text.strip_prefix("/bin/zsh -lc ")).map(str::to_string).unwrap_or(text);
-    cut(&text, 2000)
+    // What was written into a file is what one looks for later, so it stands behind the file's name.
+    let mut text = text;
+    if let Ok(serde_json::Value::Object(input)) = serde_json::from_str(given) {
+        for name in ["old_string", "old_str", "new_string", "new_str", "content", "file_text", "new_source", "edits"] {
+            input.get(name).into_iter().for_each(|value| strings(value, &mut text));
+        }
+    }
+    cut(&text, 100_000)
+}
+
+fn strings(value: &serde_json::Value, out: &mut String) {
+    match value {
+        serde_json::Value::String(text) => out.extend(["\n", text]),
+        serde_json::Value::Array(all) => all.iter().for_each(|one| strings(one, out)),
+        serde_json::Value::Object(all) => all.values().for_each(|one| strings(one, out)),
+        _ => {}
+    }
+}
+
+/// A name as it may stand anywhere: in a line of its own and with nothing that steers a terminal.
+fn plain(name: &str) -> String {
+    name.chars().filter(|c| !c.is_control() && !matches!(*c as u32, 0x200b..=0x200f | 0x2028..=0x202e | 0x2066..=0x2069)).collect()
+}
+
+/// Chinese, Japanese and Thai have no spaces between words, so each of their letters is a word of its own in the index.
+pub fn wide(c: char) -> bool {
+    matches!(c as u32, 0x0e00..=0x0eff | 0x1000..=0x109f | 0x1780..=0x17ff | 0x3040..=0x30ff | 0x3400..=0x4dbf | 0x4e00..=0x9fff | 0xf900..=0xfaff | 0x20000..=0x3ffff)
+}
+
+pub fn spread(text: &str) -> std::borrow::Cow<'_, str> {
+    if text.is_ascii() || !text.chars().any(wide) {
+        return text.into();
+    }
+    let mut out = String::with_capacity(text.len() * 2);
+    for c in text.chars() {
+        if wide(c) {
+            out.extend([' ', c, ' ']);
+        } else {
+            out.push(c);
+        }
+    }
+    out.into()
 }
 
 /// What a call waits for, or None if it works.
@@ -409,7 +477,17 @@ fn wait(call: &CallRow, what: &str) -> Option<&'static str> {
         "Bash" | "bash" | "command" | "exec_command" | "shell" | "PowerShell" => {}
         _ => return None,
     }
-    let words: Vec<&str> = what.split(|c: char| c.is_whitespace() || ";&|()".contains(c)).filter(|word| !word.is_empty()).collect();
+    // What stands in quotes is a text, such as the message of a commit.
+    let (mut bare, mut quote) = (String::new(), None);
+    for c in what.chars() {
+        match quote {
+            Some(open) if c == open => quote = None,
+            Some(_) => {}
+            None if c == '"' || c == '\'' => quote = Some(c),
+            None => bare.push(c),
+        }
+    }
+    let words: Vec<&str> = bare.split(|c: char| c.is_whitespace() || ";&|()".contains(c)).filter(|word| !word.is_empty()).collect();
     let sleeps = words.windows(2).any(|two| two[0] == "sleep" && two[1].starts_with(|c: char| c.is_ascii_digit() || c == '$'));
     if sleeps {
         return Some(if words.iter().any(|word| matches!(*word, "while" | "until" | "for")) { "in a loop" } else { "asleep" });
@@ -447,14 +525,14 @@ pub fn millis(text: &str) -> Option<i64> {
     }
     let (year, month, day) = (number(0, 4)?, number(5, 7)?, number(8, 10)?);
     let mut ms = (days(year, month, day) * 86_400 + number(11, 13)? * 3600 + number(14, 16)? * 60 + number(17, 19)?) * 1000;
-    let mut rest = &text[19..];
+    let mut rest = text.get(19..)?;
     if let Some(part) = rest.strip_prefix('.') {
         let digits = part.len() - part.trim_start_matches(|c: char| c.is_ascii_digit()).len();
         ms += format!("{:0<3}", &part[..digits.min(3)]).parse::<i64>().unwrap_or(0);
         rest = &part[digits..];
     }
     if rest.len() >= 6 && (rest.starts_with('+') || rest.starts_with('-')) {
-        let away = rest[1..3].parse::<i64>().ok()? * 60 + rest[4..6].parse::<i64>().ok()?;
+        let away = rest.get(1..3)?.parse::<i64>().ok()? * 60 + rest.get(4..6)?.parse::<i64>().ok()?;
         ms -= if rest.starts_with('+') { away } else { -away } * 60_000;
     }
     Some(ms)
@@ -481,4 +559,11 @@ pub fn local(ms: i64) -> libc::tm {
 pub fn day_hour(ms: i64) -> (i64, i64) {
     let at = local(ms);
     (days(at.tm_year as i64 + 1900, at.tm_mon as i64 + 1, at.tm_mday as i64), at.tm_hour as i64)
+}
+
+/// When a local day begins, in milliseconds.
+pub fn midnight(day: i64) -> i64 {
+    let away = |ms: i64| local(ms).tm_gmtoff as i64 * 1000;
+    let guess = day * 86_400_000 - away(day * 86_400_000);
+    day * 86_400_000 - away(guess)
 }

@@ -240,7 +240,7 @@ pub fn find(text: &str, word: &str) -> Option<(usize, usize)> {
         let mut from = 0;
         while let Some((a, b)) = find(&text[from..], word) {
             let (a, b) = (from + a, from + b);
-            if !text[..a].chars().next_back().is_some_and(char::is_alphanumeric) || !word.starts_with(char::is_alphanumeric) {
+            if !text[..a].chars().next_back().is_some_and(char::is_alphanumeric) || !word.starts_with(char::is_alphanumeric) || word.starts_with(crate::index::wide) {
                 return Some((a, b));
             }
             from = a + text[a..].chars().next().map_or(1, char::len_utf8);
@@ -324,7 +324,7 @@ impl Terminal {
             libc::cfmakeraw(&mut raw);
             libc::tcsetattr(0, libc::TCSAFLUSH, &raw);
             libc::signal(libc::SIGWINCH, resized as *const () as libc::sighandler_t);
-            for sign in [libc::SIGTERM, libc::SIGHUP] {
+            for sign in [libc::SIGTERM, libc::SIGHUP, libc::SIGINT, libc::SIGQUIT] {
                 libc::signal(sign, ended as *const () as libc::sighandler_t);
             }
             let mut wake = [0; 2];
@@ -387,8 +387,9 @@ impl Terminal {
     /// The keys since the last time. Waits for one, for a wake, or for so many milliseconds.
     pub fn keys(&mut self, wait: i32) -> Vec<Key> {
         let mut polls = [libc::pollfd { fd: 0, events: libc::POLLIN, revents: 0 }, libc::pollfd { fd: self.wake.0, events: libc::POLLIN, revents: 0 }];
-        let wait = if self.rest.is_empty() { wait } else { 25 };
-        unsafe { libc::poll(polls.as_mut_ptr(), 2, wait) };
+        // The rest of a key comes at once or not at all. A paste can pause on the way.
+        let wait = if self.rest.is_empty() { wait } else if self.rest.starts_with(PASTE) { 2_000 } else { 25 };
+        let quiet = unsafe { libc::poll(polls.as_mut_ptr(), 2, wait) } == 0;
         if ENDED.load(Ordering::Relaxed) {
             return vec![Key::Closed];
         }
@@ -396,8 +397,7 @@ impl Terminal {
         if polls[1].revents != 0 {
             while unsafe { libc::read(self.wake.0, buffer.as_mut_ptr().cast(), buffer.len()) } > 0 {}
         }
-        let quiet = polls[0].revents == 0;
-        if !quiet {
+        if polls[0].revents != 0 {
             let n = unsafe { libc::read(0, buffer.as_mut_ptr().cast(), buffer.len()) };
             if n <= 0 {
                 return if n < 0 && std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted { vec![] } else { vec![Key::Closed] };
@@ -424,15 +424,17 @@ fn put(text: &str) {
 }
 
 /// The keys in these bytes, and how many bytes they took. What has only begun stays, unless nothing more came (quiet).
+const PASTE: &[u8] = b"\x1b[200~";
+
 fn keys_in(bytes: &[u8], quiet: bool) -> (Vec<Key>, usize) {
     let (mut keys, mut at) = (Vec::new(), 0);
     while at < bytes.len() {
         let rest = &bytes[at..];
         let (key, used) = match rest[0] {
             0x1b if rest.len() == 1 && !quiet => break,
-            0x1b if rest.starts_with(b"\x1b[200~") => match rest.windows(6).position(|end| end == b"\x1b[201~") {
+            0x1b if rest.starts_with(PASTE) => match rest.windows(6).position(|end| end == b"\x1b[201~") {
                 Some(end) => (Some(Key::Text(String::from_utf8_lossy(&rest[6..end]).into_owned())), end + 6),
-                None if quiet => (None, rest.len()),
+                None if quiet => (Some(Key::Text(String::from_utf8_lossy(&rest[6..]).into_owned())), rest.len()),
                 None => break,
             },
             0x1b if rest.len() > 1 && (rest[1] == b'[' || rest[1] == b'O') => match rest[2..].iter().position(|b| (0x40..=0x7e).contains(b)) {
@@ -440,6 +442,8 @@ fn keys_in(bytes: &[u8], quiet: bool) -> (Vec<Key>, usize) {
                 None if quiet => (None, rest.len()),
                 None => break,
             },
+            // Option with a key. It means nothing here, and must not count as escape and that key.
+            0x1b if rest.len() > 1 && rest[1] != 0x1b => (None, 1 + rest[1..].iter().skip(1).take_while(|b| **b & 0xc0 == 0x80).count() + 1),
             0x1b => (Some(Key::Esc), 1),
             b'\r' | b'\n' => (Some(Key::Enter), 1),
             b'\t' => (Some(Key::Tab), 1),

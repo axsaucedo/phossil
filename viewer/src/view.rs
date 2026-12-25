@@ -43,7 +43,7 @@ enum News {
 enum Job {
     Find { turn: u64, wish: Wish },
     Passage { id: i64, words: Vec<String> },
-    Facts { turn: u64, wish: Wish, days: Option<i64> },
+    Facts { turn: u64, wish: Wish, days: Option<i64>, stars: HashSet<String>, live: HashSet<String> },
 }
 
 struct Open {
@@ -162,15 +162,24 @@ fn day(day: i64) -> (i64, i64) {
     (of_year - (153 * m + 2) / 5 + 1, if m < 10 { m + 3 } else { m - 9 })
 }
 
-/// How to go on with a session without ph.
-pub fn resume(meta: &Meta) -> String {
-    let id = &meta.key;
+/// One thing or many.
+pub fn counted(n: i64, name: &str) -> String {
+    format!("{} {name}{}", many(n), if n == 1 { "" } else { "s" })
+}
+
+/// How to go on with a session without ph. None if its id is not one that an agent gives: he may paste this into a shell.
+pub fn resume(meta: &Meta) -> Option<String> {
+    let id = usable(&meta.key)?;
     let command = match meta.agent.as_str() {
         "codex" => format!("codex resume {id}"),
         "copilot" => format!("copilot --resume {id}"),
         _ => format!("claude --resume {id}"),
     };
-    format!("cd '{}' && {command}", meta.folder.replace('\'', "'\\''"))
+    Some(format!("cd '{}' && {command}", meta.folder.replace('\'', "'\\''")))
+}
+
+fn usable(id: &str) -> Option<&str> {
+    (id.starts_with(|c: char| c.is_ascii_alphanumeric()) && id.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))).then_some(id)
 }
 
 struct View {
@@ -351,11 +360,11 @@ fn answer(path: &std::path::Path, work: Receiver<Job>, all: &RwLock<Vec<Meta>>, 
                 tell(News::Passage { id, text: index::cut(&text[from..], 3000) });
                 Ok(())
             }
-            Job::Facts { turn: mine, wish, days } => {
+            Job::Facts { turn: mine, wish, days, stars, live } => {
                 let today = index::day_hour(now()).0;
                 let metas = all.read().unwrap().clone();
                 let since = days.map_or(0, |days| today - days + 1);
-                ask::facts(&db, &metas, &|meta| Wish { days: None, ..wish.clone() }.takes(meta, 0), since).map(|facts| tell(News::Facts { turn: mine, facts: Box::new(facts) }))
+                ask::facts(&db, &metas, &|meta| Wish { days: None, ..wish.clone() }.takes(meta, 0) && wish.marked(meta, stars.contains(&meta.key), live.contains(&meta.key)), since).map(|facts| tell(News::Facts { turn: mine, facts: Box::new(facts) }))
             }
         };
         if let Err(error) = done {
@@ -425,7 +434,7 @@ impl View {
     /// The sessions that the list shows, in order. The one with this id stays picked if it is still there.
     fn choose(&mut self, picked: Option<i64>) {
         let all = self.all.read().unwrap();
-        let (searching, at) = (self.wish.query().is_some(), now());
+        let (searching, at) = (self.wish.query().is_some() || self.wish.signs(), now());
         let every = self.every || self.wish.has("all");
         let title = self.wish.words.trim().to_lowercase();
         let mut rows: Vec<(i64, i64, usize)> = Vec::new();
@@ -470,6 +479,14 @@ impl View {
         if matches!(self.screen, Screen::Insights | Screen::Usage) {
             self.ask_facts();
         }
+        if let Some(odd) = self.wish.odd() {
+            self.note = format!("is:{odd} is no filter, F1 lists them");
+        }
+    }
+
+    /// The days that the numbers are about: those in the box, or those of the row above them.
+    fn days(&self) -> Option<i64> {
+        self.wish.days.map(|days| (days.ceil() as i64).max(1)).or(RANGES[self.range].1)
     }
 
     fn search(&mut self) {
@@ -479,7 +496,10 @@ impl View {
 
     fn ask_facts(&mut self) {
         self.facts_turn += 1;
-        let _ = self.jobs.send(Job::Facts { turn: self.facts_turn, wish: Wish { words: String::new(), ..self.wish.clone() }, days: RANGES[self.range].1 });
+        let _ = self.jobs.send(Job::Facts { turn: self.facts_turn, wish: Wish { words: String::new(), ..self.wish.clone() }, days: self.days(), stars: self.stars.clone(), live: self.live.keys().cloned().collect() });
+        if !self.wish.words.trim().is_empty() {
+            self.note = "words do not count here, only filters".into();
+        }
     }
 
     // Drawing
@@ -499,11 +519,11 @@ impl View {
         out.extend(body.into_iter().take(room));
         out.resize(h.saturating_sub(1).max(2), Row::default());
         let keys = match self.screen {
-            Screen::List => "type to search   ↑↓ choose   ⏎ read   ⇥ insights   → helpers   ^S star   ^O go there   ^R all runs   esc clear, end   F1 help",
+            Screen::List => "F1 help   type to search   ↑↓ choose   ⏎ read   ⇥ insights   → helpers   ^S star   ^O go there   ^R all runs   esc clear, end",
             Screen::Read if self.open.as_ref().is_some_and(|open| open.find.is_some()) => "type what to find in this session   ⏎ next   esc done",
-            Screen::Read => "↑↓ move   ⏎ open, close   n p your messages   f F failures   / find   ^O go there   ^S star   esc back",
+            Screen::Read => "esc back   ↑↓ move   ⏎ open, close   n p your messages   f F failures   / find   ^O go there   ^S star   ? help",
             Screen::Help => "esc back",
-            _ => "← → time   ↑↓ move   p: a: in the box filter   ⇥ next screen   esc back",
+            _ => "esc back   ← → time   ↑↓ move   filters such as p: a: count here too   ⇥ next screen",
         };
         out.push(Row::default().add(" ", DIM).add(keys, DIM));
         out.truncate(h);
@@ -525,11 +545,11 @@ impl View {
             "looking for sessions ...".into()
         } else if self.wish.query().is_some() {
             match self.took {
-                Some(took) => format!("{}{} sessions, {:.0} ms", many(self.rows.len() as i64), if self.whole { "" } else { "+" }, took.as_secs_f64() * 1e3),
+                Some(took) => format!("{}, {:.0} ms", if self.whole { counted(self.rows.len() as i64, "session") } else { format!("{}+ sessions", many(self.rows.len() as i64)) }, took.as_secs_f64() * 1e3),
                 None => "...".into(),
             }
         } else {
-            format!("{} sessions", many(self.rows.len() as i64))
+            counted(self.rows.len() as i64, "session")
         };
         let finding = self.open.as_ref().filter(|_| self.screen == Screen::Read).and_then(|open| open.find.clone());
         let (sign, text) = match &finding { Some(text) => (" / ", text), None => (" ❯ ", &self.wish_text) };
@@ -603,7 +623,9 @@ impl View {
             out.push(row);
         }
         if self.rows.is_empty() && self.loaded && self.reading.is_none() && (self.took.is_some() || self.lit.is_empty()) {
-            out[0] = Row::default().add("   nothing found", DIM);
+            if let Some(first) = out.first_mut() {
+                *first = Row::default().add("   nothing found", DIM);
+            }
         }
         out
     }
@@ -623,7 +645,7 @@ impl View {
         out.push(fact("project", format!("{}{}", one_line(&meta.project), if meta.branch.is_empty() { String::new() } else { format!("  on {}", one_line(&meta.branch)) }), TEXT));
         out.push(fact("agent", format!("{}{}", meta.agent, if meta.model.is_empty() { String::new() } else { format!(", {}", one_line(&meta.model)) }), mark(&meta.agent).1));
         out.push(fact("when", format!("{}, for {}", date(meta.start), span(meta.end - meta.start)), TEXT));
-        out.push(fact("you wrote", if meta.helper { "nothing, an agent started it".into() } else if !meta.attended { "nothing, a program ran it".into() } else { format!("{} messages", many(meta.spoken)) }, TEXT));
+        out.push(fact("you wrote", if meta.helper { "nothing, an agent started it".into() } else if !meta.attended { "nothing, a program ran it".into() } else { counted(meta.spoken, "message") }, TEXT));
         out.push(fact("calls", many(meta.calls), TEXT));
         if meta.failed > 0 {
             out.push(fact("failed", format!("{}  {}%", many(meta.failed), 100 * meta.failed / meta.calls.max(1)), RED));
@@ -634,7 +656,7 @@ impl View {
         if meta.waited > 0 {
             out.push(fact("waited", span(meta.waited), AMBER));
         }
-        out.push(fact("tokens", format!("{} in, {} out{}", many(meta.tokens[0] + meta.tokens[2] + meta.tokens[3]), many(meta.tokens[1]), meta.cost().map_or(String::new(), |cost| format!(", {}", dollars(cost)))), TEXT));
+        out.push(fact("tokens", format!("{} in, {} out{}", many(meta.tokens[0] + meta.tokens[2] + meta.tokens[3]), many(meta.tokens[1]), meta.cost.map_or(String::new(), |cost| format!(", {}", dollars(cost)))), TEXT));
         if let Some(helpers) = self.helpers.get(&meta.key).filter(|_| !meta.helper) {
             out.push(fact("helpers", many(helpers.len() as i64), TEXT));
         }
@@ -644,7 +666,7 @@ impl View {
                 self.passage = (hit.id, String::new());
                 let _ = self.jobs.send(Job::Passage { id: hit.id, words: self.lit.clone() });
             }
-            out.push(Row::default().add(format!("found {} times, the last here:", many(hit.count as i64)), DIM));
+            out.push(Row::default().add(format!("found in {}, the last here:", counted(hit.count as i64, "place")), DIM));
             out.extend(wrap(self.passage.1.trim(), w).into_iter().take(h).map(|line| Row::default().lit(&line, &self.lit, SOFT, w, false)));
         } else {
             if self.last.0 != meta.s {
@@ -769,7 +791,9 @@ impl View {
                         if !open.open.contains(&call.id) {
                             continue;
                         }
-                        let printed = open.printed.entry(call.id).or_insert_with(|| ask::output(&meta, call).unwrap_or_else(|error| format!("({error})")));
+                        // More than anyone reads here would only make each key slow.
+                        const ENOUGH: usize = 400_000;
+                        let printed = open.printed.entry(call.id).or_insert_with(|| index::cut(&ask::output(&meta, call).unwrap_or_else(|error| format!("({error})")), ENOUGH));
                         let long = width(&one_line(&call.what)) > inner.saturating_sub(21) || call.what.contains('\n');
                         let mut text = if long { wrap(&call.what, inner - 6) } else { Vec::new() };
                         let command = text.len();
@@ -778,8 +802,8 @@ impl View {
                         for (y, line) in text.iter().take(MOST).enumerate() {
                             put(Row::default().add("    ┆ ", FAINT).lit(line, &lit, if y < command { TEXT } else { SOFT }, inner - 6, false), at + n, false, false);
                         }
-                        if text.len() > MOST {
-                            put(Row::default().add(format!("    ┆ {} more lines, all with: sessions show {} --call {}", many((text.len() - MOST) as i64), meta.key, call.line), DIM), at + n, false, false);
+                        if text.len() > MOST || call.size > printed.len() as i64 {
+                            put(Row::default().add(format!("    ┆ and more, all with: sessions show {} --call {}", meta.key, call.line), DIM), at + n, false, false);
                         }
                     }
                     put(Row::default(), end - 1, false, false);
@@ -802,7 +826,7 @@ impl View {
             open.top = open.pick + 1 - room;
         }
         let (sign, colour) = mark(&meta.agent);
-        let mut about = Row::default().add(format!("  {}  {}  {} calls", one_line(&meta.project), date(meta.start), many(meta.calls)), DIM);
+        let mut about = Row::default().add(format!("  {}  {}  {}", one_line(&meta.project), date(meta.start), counted(meta.calls, "call")), DIM);
         if meta.failed > 0 {
             about = about.add(format!("  {} failed", many(meta.failed)), RED);
         }
@@ -875,16 +899,19 @@ impl View {
             let mut ask = self.db.prepare("select w.rowid from words w where w.words match ?1 and w.rowid in (select id from calls where s=?2 union all select id from said where s=?2)").ok()?;
             ask.query_map(rusqlite::params![query, s], |row| row.get(0)).ok()?.collect::<Result<_, _>>().ok()
         }).unwrap_or_default();
-        let is = |item: &Item, _: &HashMap<i64, String>| match item {
-            Item::Said { id, text, .. } => ids.contains(id) || find(text, &word).is_some(),
-            Item::Call(call) => ids.contains(&call.id) || find(&call.what, &word).is_some(),
-        };
+        let Some(meta) = self.by_id(s) else { return };
+        let printed = |call: &Call| call.size > 0 && ask::output(&meta, call).is_ok_and(|text| find(&text, &word).is_some());
         let id = {
             let Some(open) = &self.open else { return };
-            let here = open.lines.get(open.pick).map_or(0, |line| line.item);
-            let from = here + 1;
-            let order = (from..open.items.len()).chain(0..from.min(open.items.len()));
-            order.map(|n| &open.items[n]).find(|item| is(item, &HashMap::new())).map(id_of)
+            let from = open.lines.get(open.pick).map_or(0, |line| line.item) + 1;
+            let order = || (from..open.items.len()).chain(0..from.min(open.items.len())).map(|n| &open.items[n]);
+            let known = order().find(|item| match item {
+                Item::Said { text, .. } => find(text, &word).is_some(),
+                Item::Call(call) => find(&call.what, &word).is_some() || ids.contains(&call.id) && printed(call),
+            });
+            // The index knows whole words. A part of one is only found by looking at all that was printed.
+            let until = Instant::now() + Duration::from_secs(3);
+            known.or_else(|| order().take_while(|_| Instant::now() < until).find(|item| matches!(item, Item::Call(call) if printed(call)))).map(id_of)
         };
         match id {
             Some(id) => {
@@ -942,9 +969,9 @@ impl View {
             self.spots.push((1, row.width, row.width + name.len() + 2, Spot::Range(n)));
             row = if n == self.range { row.join(&Row::on(Some(PICK)).bold(format!(" {name} "), WHITE)) } else { row.add(format!(" {name} "), DIM) };
         }
-        for (name, value) in [("project", &self.wish.project), ("agent", &self.wish.agent)] {
+        for (name, value) in [("project", self.wish.project.clone()), ("agent", self.wish.agent.clone()), ("days", self.wish.days.map(|days| days.ceil().to_string()))] {
             if let Some(value) = value {
-                row = row.add(format!("   {name} "), DIM).add(value.clone(), PURPLE);
+                row = row.add(format!("   {name} "), DIM).add(value, PURPLE);
             }
         }
         row
@@ -957,7 +984,7 @@ impl View {
         out.extend(figures(w, &[("sessions", many(facts.sessions), WHITE), ("helpers", many(facts.helpers), WHITE), ("calls", many(facts.calls), WHITE), ("failed", format!("{failed:.1}%"), RED), ("refused", many(facts.refused), AMBER), ("waited", span(facts.waited), AMBER), ("tokens written", many(facts.tokens[1]), BLUE)]));
         out.push(Row::default());
         let days: Vec<(i64, [f64; 3])> = facts.days.iter().map(|(day, n)| (*day, n.map(|n| n as f64))).collect();
-        out.extend(chart("calls", w, &days, Some(&facts.bad), RANGES[self.range].1, |n| many(n as i64)));
+        out.extend(chart("calls", w, &days, Some(&facts.bad), self.days(), |n| many(n as i64)));
         out.push(Row::default());
         let one = w < 112;
         let half = if one { w.saturating_sub(4) } else { (w - 6) / 2 };
@@ -990,15 +1017,15 @@ impl View {
         out.push(Row::default().add(format!("   What the tokens would cost at the makers' prices of 25 Dec 2026. A plan costs something else.{}", if facts.unpriced > 0 { format!(" {} tokens have no known price.", many(facts.unpriced)) } else { String::new() }), DIM));
         out.push(Row::default());
         let days: Vec<(i64, [f64; 3])> = facts.cost_days.iter().map(|(day, n)| (*day, *n)).collect();
-        out.extend(chart("dollars", w, &days, None, RANGES[self.range].1, dollars));
+        out.extend(chart("dollars", w, &days, None, self.days(), dollars));
         out.push(Row::default());
         let one = w < 112;
         let half = if one { w.saturating_sub(4) } else { (w - 6) / 2 };
         let left = bars("models", half, BLUE, facts.models.iter().take(14).map(|(name, tokens, cost)| (if name.is_empty() { "unknown".into() } else { name.clone() }, cost.unwrap_or(0.0), format!("{}  {} out", cost.map_or("no price".into(), dollars), many(tokens[1])), Some(if name.starts_with("gpt") { BLUE } else { PINK }))));
         let mut right = bars("projects", half, PURPLE, facts.spenders.iter().take(14).map(|(name, tokens, cost)| (name.clone(), *cost, format!("{}  {} out", dollars(*cost), many(tokens[1])), None)));
         let all = self.all.read().unwrap();
-        let since = RANGES[self.range].1.map_or(0, |days| now() - days * 86_400_000);
-        let mut dear: Vec<(&Meta, f64)> = all.iter().filter(|meta| meta.end >= since && self.wish.takes(meta, now())).filter_map(|meta| Some((meta, meta.cost()?))).collect();
+        let since = self.days().map_or(0, |days| now() - days * 86_400_000);
+        let mut dear: Vec<(&Meta, f64)> = all.iter().filter(|meta| meta.end >= since && self.wish.takes(meta, now())).filter_map(|meta| Some((meta, meta.cost?))).collect();
         dear.sort_by(|a, b| b.1.total_cmp(&a.1));
         right.extend(bars("the dearest sessions", half, GREEN, dear.iter().take(10).map(|(meta, cost)| (one_line(&meta.title), *cost, format!("{}  {}", dollars(*cost), one_line(&meta.project)), None))));
         out.extend(columns(left, right, half, one));
@@ -1192,9 +1219,10 @@ impl View {
         if meta.helper {
             return self.note = "a helper has no session to go on with".into();
         }
-        self.note = match &self.ph {
-            Some(ph) => ph.go(&meta.key, self.pane(&meta)).unwrap_or_else(|error| one_line(&error)),
-            None => resume(&meta),
+        self.note = match (&self.ph, resume(&meta)) {
+            (_, None) => "this session has no id that one could go on with".into(),
+            (Some(ph), _) => ph.go(&meta.key, self.pane(&meta)).unwrap_or_else(|error| one_line(&error)),
+            (None, Some(command)) => one_line(&command),
         };
     }
 }

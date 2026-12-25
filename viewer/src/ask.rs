@@ -1,8 +1,9 @@
 //! What the screens and the command line ask of the index.
 use crate::cells::BEGIN;
+use crate::index::{midnight, spread, wide};
 use crate::prices;
 use agent_data_readers::calls::{CallsOf, SessionFile};
-use agent_data_readers::detect;
+use agent_data_readers::{detect, utils};
 use rusqlite::{Connection, OpenFlags, params};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{Read, Seek, SeekFrom};
@@ -29,13 +30,9 @@ pub struct Meta {
     pub waited: i64,
     pub spoken: i64,
     pub tokens: [i64; 4],
+    /// The one that wrote most of it.
     pub model: String,
-}
-
-impl Meta {
-    pub fn cost(&self) -> Option<f64> {
-        prices::cost(&self.model, self.tokens)
-    }
+    pub cost: Option<f64>,
 }
 
 pub fn reader(path: &Path) -> rusqlite::Result<Connection> {
@@ -46,13 +43,13 @@ pub fn reader(path: &Path) -> rusqlite::Result<Connection> {
 }
 
 pub fn sessions(db: &Connection) -> rusqlite::Result<Vec<Meta>> {
-    let mut ask = db.prepare_cached("select s, key, agent, parent, helper, attended, folder, project, branch, title, path, start, end, calls, failed, refused, waited, spoken, input, output, written, cached, model from sessions order by end desc")?;
+    let mut ask = db.prepare_cached("select s, key, agent, parent, helper, attended, folder, project, branch, title, path, start, end, calls, failed, refused, waited, spoken, input, output, written, cached, model, cost from sessions order by end desc")?;
     let text = |row: &rusqlite::Row, at| row.get::<_, Option<String>>(at).map(Option::unwrap_or_default);
     ask.query_map([], |row| {
         Ok(Meta {
             s: row.get(0)?, key: text(row, 1)?, agent: text(row, 2)?, parent: row.get(3)?, helper: row.get(4)?, attended: row.get(5)?, folder: text(row, 6)?, project: text(row, 7)?, branch: text(row, 8)?,
             title: text(row, 9)?, path: text(row, 10)?, start: row.get(11)?, end: row.get(12)?, calls: row.get(13)?, failed: row.get(14)?, refused: row.get(15)?, waited: row.get(16)?, spoken: row.get(17)?,
-            tokens: [row.get(18)?, row.get(19)?, row.get(20)?, row.get(21)?], model: text(row, 22)?,
+            tokens: [row.get(18)?, row.get(19)?, row.get(20)?, row.get(21)?], model: text(row, 22)?, cost: row.get(23)?,
         })
     })?.collect()
 }
@@ -67,7 +64,19 @@ pub struct Wish {
     pub is: Vec<String>,
 }
 
+const KNOWN: [&str; 5] = ["starred", "live", "failed", "helper", "all"];
+
 impl Wish {
+    /// A filter that is none, such as is:fialed.
+    pub fn odd(&self) -> Option<&str> {
+        self.is.iter().map(String::as_str).find(|one| !KNOWN.iter().any(|name| name.starts_with(one) || one.strip_suffix('s') == Some(name)))
+    }
+
+    /// Whether it is only signs, which the index does not know.
+    pub fn signs(&self) -> bool {
+        !self.words.trim().is_empty() && !self.words.contains(char::is_alphanumeric)
+    }
+
     pub fn read(text: &str) -> Wish {
         let (mut wish, mut words, mut quoted) = (Wish::default(), Vec::new(), false);
         for part in text.split(' ') {
@@ -101,11 +110,11 @@ impl Wish {
     /// Whether a session belongs in the list. Runs without a person are many and rarely what one looks for, so they
     /// are there only if something in them was found, or if they are asked for.
     pub fn lists(&self, meta: &Meta, found: Option<bool>, starred: bool, live: bool) -> bool {
-        let asked = [("starred", starred), ("live", live), ("helper", meta.helper)];
-        if asked.iter().any(|(name, is)| self.has(name) && !is) {
-            return false;
-        }
-        found.unwrap_or(self.has("all") || meta.attended && !meta.helper || live || asked.iter().any(|(name, _)| self.has(name)))
+        self.marked(meta, starred, live) && found.unwrap_or(self.has("all") || meta.attended && !meta.helper || live || ["starred", "live", "helper"].iter().any(|name| self.has(name)))
+    }
+
+    pub fn marked(&self, meta: &Meta, starred: bool, live: bool) -> bool {
+        self.odd().is_none() && [("starred", starred), ("live", live), ("helper", meta.helper)].iter().all(|(name, is)| !self.has(name) || *is)
     }
 
     /// The words as the full-text index wants them, and in small letters to light them up.
@@ -116,7 +125,7 @@ impl Wish {
             // Between quotes the words stand together. Outside, each has to be there somewhere.
             let groups: Vec<&str> = if n % 2 == 1 { vec![piece] } else { piece.split_whitespace().collect() };
             for group in groups {
-                let tokens: Vec<String> = group.split(|c: char| !c.is_alphanumeric()).filter(|token| !token.is_empty()).map(str::to_lowercase).collect();
+                let tokens: Vec<String> = spread(group).split(|c: char| !c.is_alphanumeric()).filter(|token| !token.is_empty()).map(str::to_lowercase).collect();
                 if !tokens.is_empty() {
                     parts.push(format!("\"{}\"", tokens.join(" ")));
                     lit.push(format!("{BEGIN}{}", group.trim().to_lowercase()));
@@ -126,6 +135,7 @@ impl Wish {
         // The word that is still being typed matches all that begin so. One letter would match half of everything.
         match parts.last_mut() {
             Some(last) if !done && last.trim_matches('"').rsplit(' ').next().is_some_and(|token| token.chars().count() > 1) => last.push('*'),
+            Some(last) if last.trim_end_matches('"').ends_with(wide) => {}
             Some(_) if !done => {
                 parts.pop();
             }
@@ -247,7 +257,7 @@ pub fn output(meta: &Meta, call: &Call) -> Result<String, String> {
         Ok(raw)
     };
     let raw = read().map_err(|error| format!("the session's file can't be read: {error}"))?;
-    let record = serde_json::from_slice(&raw).map_err(|_| "the session's file has changed".to_string())?;
+    let record = utils::record(&raw).ok_or("the session's file has changed")?;
     let file = SessionFile { provider: detect::parse_source(&meta.agent), session_id: String::new(), is_agent: false, path: Default::default() };
     CallsOf::output_in(&file, call.use_id.as_deref().unwrap_or_default(), &record).ok_or_else(|| "the session's file has changed".into())
 }
@@ -287,8 +297,7 @@ pub fn lane(agent: &str) -> usize {
 pub fn facts(db: &Connection, metas: &[Meta], takes: &dyn Fn(&Meta) -> bool, since: i64) -> rusqlite::Result<Facts> {
     let mut facts = Facts::default();
     let chosen: HashMap<i64, &Meta> = metas.iter().filter(|meta| takes(meta)).map(|meta| (meta.s, meta)).collect();
-    let in_time = |day: i64| day >= since;
-    let since_ms = since * 86_400_000;
+    let since_ms = if since > 0 { midnight(since) } else { 0 };
     for meta in chosen.values().filter(|meta| meta.end >= since_ms) {
         *(if meta.helper { &mut facts.helpers } else { &mut facts.sessions }) += 1;
     }
@@ -331,13 +340,13 @@ pub fn facts(db: &Connection, metas: &[Meta], takes: &dyn Fn(&Meta) -> bool, sin
         }
     }
     let (mut models, mut spenders) = (HashMap::<String, ([i64; 4], Option<f64>)>::new(), HashMap::<&str, ([i64; 4], f64)>::new());
-    let mut ask = db.prepare_cached("select s, day, model, sum(input), sum(output), sum(written), sum(cached) from used where day>=? group by s, day, model")?;
+    let mut ask = db.prepare_cached("select s, day, model, sum(input), sum(output), sum(written), sum(cached), sum(long) from used where copy=0 and day>=? group by s, day, model")?;
     let mut rows = ask.query([since])?;
     while let Some(row) = rows.next()? {
         let Some(meta) = chosen.get(&row.get(0)?) else { continue };
         let (day, model, tokens) = (row.get::<_, i64>(1)?, row.get::<_, Option<String>>(2)?.unwrap_or_default(), [row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?]);
-        let cost = prices::cost(&model, tokens);
-        if !in_time(day) || tokens == [0; 4] {
+        let cost = prices::cost(&model, tokens, row.get(7)?);
+        if tokens == [0; 4] {
             continue;
         }
         facts.cost += cost.unwrap_or(0.0);
