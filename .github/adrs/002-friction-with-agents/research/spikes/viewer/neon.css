@@ -1,0 +1,15 @@
+/* The purple neon of phactory on AgentsView's own page. Only its colour names are set, so a new version of it should keep working. */
+:root.dark {
+  --bg-primary: #0a0612; --bg-surface: #120a20; --bg-surface-hover: #211238; --bg-inset: #07040d; --bg-raised: #1a0f2d; --bg-card-raised: #1a0f2d;
+  --bg-table-header: #180d2a; --bg-sidebar: #0a0612; --bg-modal: #150c25; --bg-popover: #1c1030; --code-bg: #07040d;
+  --border-default: #41206d; --border-muted: #2a1648; --border-control: #4d2780; --card-border: #351a5a; --border-popover: #5b2d97;
+  --text-primary: #f6f0ff; --text-secondary: #cbbbe8; --text-muted: #a08dc4;
+  --accent-blue: #c06bff; --accent-purple: #4cc3ff; --accent-red: #ff5e88; --accent-green: #3ce6b0; --accent-pink: #fe5e88; --accent-indigo: #8f7bff; --accent-violet: #b087ff;
+  --selected-bg: #2a1249; --selected-list-bg: #2a1249; --selected-strong-bg: #3a1866;
+  --chart-series-1: #b082ff; --chart-series-2: #00b0ff; --chart-series-3: #fe5e88; --chart-series-4: #3ce6b0; --chart-series-5: #ffb454; --chart-series-6: #e36bff;
+  --cat-read: #00a2ea; --cat-edit: #b082ff; --cat-bash: #fe5e88; --cat-task: #3ce6b0; --cat-tool: #ffb454;
+  --shadow-sm: 0 0 0 1px #b82cff14, 0 0 14px #b82cff1f; --shadow-md: 0 0 22px #b82cff33;
+}
+/* One line of light under the bar, as under ph's tabs: blue, pink, purple. */
+:root.dark body::before { content: ""; position: fixed; z-index: 9999; inset: 0 0 auto 0; height: 2px; pointer-events: none; background: linear-gradient(90deg, #00b0ff, #fe5e88 45%, #b087ff); box-shadow: 0 0 12px #b82cffaa; }
+:root.dark ::selection { background: #5a1f9a; color: #fff; }

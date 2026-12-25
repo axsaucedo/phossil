@@ -91,11 +91,11 @@ for i in range(n):
     agent = "claude" if i == 0 else R.choices(["claude", "codex", "copilot"], [64, 25, 11])[0]
     corp = i % 8 == 3; cwd = "/work/corp/" + R.choice(PRIVATE) if corp else "/work/own/" + R.choices(PROJECTS, [1 / (k + 1) for k in range(16)])[0]
     start = END - dt.timedelta(days=R.random() * 14); sid = uid(); word = "zqprivate" if corp else "heliotrope" if i in (5, 6, 14) else ""
-    st = lambda c=calls, s=start, m=(16000 if agent == "claude" else 9000 if agent == "codex" else 2500): steps(c, s, m)
+    st = lambda c=calls, s=start, m=(26000 if agent == "claude" else 60000 if agent == "codex" else 7500): steps(c, s, m)
     if agent == "claude": write(f"{home}/.claude/projects/{cwd.replace('/', '-')}/{sid}.jsonl", claude(cwd, sid, plant(st(), word))); mains.append((cwd, sid, start))
     elif agent == "codex": write(f"{home}/.codex/sessions/{start:%Y/%m/%d}/rollout-{start:%Y-%m-%dT%H-%M-%S}-{sid}.jsonl", codex(cwd, sid, plant(st(), word)))
     else: write(f"{home}/.copilot/session-state/{sid}/events.jsonl", copilot(cwd, sid, plant(st(), word)))
 for i in range(round(659 * scale)):
     cwd, sid, start = R.choice(mains); a = "a" + uid().replace("-", "")[:16]; d = f"{home}/.claude/projects/{cwd.replace('/', '-')}/{sid}/subagents"
-    write(f"{d}/agent-{a}.jsonl", claude(cwd, sid, steps(min(1500, max(3, int(R.lognormvariate(math.log(90), 1.0)))), start + dt.timedelta(minutes=R.random() * 90), 13000, True), a))
+    write(f"{d}/agent-{a}.jsonl", claude(cwd, sid, steps(min(1500, max(3, int(R.lognormvariate(math.log(90), 1.0)))), start + dt.timedelta(minutes=R.random() * 90), 22000, True), a))
     json.dump({"agentType": "general-purpose", "description": "look into " + R.choice(PARTS)}, open(f"{d}/agent-{a}.meta.json", "w"))
