@@ -5,7 +5,8 @@ This repository is built by an autonomous run. The owner is not at the keyboard.
 - **Keep it simple.** The simplest thing that works: no frameworks, no abstractions for a future nobody asked for. Fewer files and fewer lines win.
 - **Read first.** `RUN.md` is the brief for the run. The design record is in `.github/adrs/001-friction-miner/`: research, ADRs, plan, learnings. `DECISIONS.md` lists every choice made in the owner's place. `STATUS.md` is where the run reports.
 - **Run id.** This run is `2026-12-24-friction-miner`. Every commit body ends with the line `Run: 2026-12-24-friction-miner`. Every worker brief states it.
-- **Second round.** The work in `.github/adrs/002-friction-with-agents/` has the run id `2026-12-25-friction-agents`, and its commits end with that one. Here the owner does answer: each `proposed-*.md` waits for his approval, and no worker approves in his place.
+- **Second round.** The viewer `sessions` in `viewer/` and the skill in `skills/friction/` are the product now. Their record is in `.github/adrs/002-friction-with-agents/`, run id `2026-12-25-friction-agents`. `src/` is version 1: frozen, and the second opinion in the checks of the viewer.
+- **The readers are in another repository.** `viewer/` uses the crate `agent-data-readers` of `agent_data_duckdb`, branch `viewer-reads`. That repository is public: no number, name or text from a real session goes into a commit there, and nothing is pushed without the owner's word.
 - **Commit eagerly, in very small steps.** One logical change per commit, as soon as it works and its checks pass. Conventional subject (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`, `build:`) and a body that says why and how it was verified. Never batch a session's work into one commit.
 - **Branches.** Workers build in git worktrees under `.github/worktrees/<slug>` (gitignored), one branch each. The orchestrator merges into main with `git merge --no-ff` after the checks pass on the merged result, removes the worktree in the same step, and pushes main to origin.
 - **Checks come before features.** A feature arrives with checks that fail before it and pass after. A check drives the real program from outside and looks at what it does across several steps. No tests of one function in isolation unless something must be pinned, and then the reason is in a comment.
@@ -27,7 +28,7 @@ This repository is built by an autonomous run. The owner is not at the keyboard.
 
 ## Commands
 
-Run everything through `make`; `make` alone lists the targets. The run adds `setup`, `build`, `run`, `test`, `lint` and `count` as it builds them.
+Run everything through `make`; `make` alone lists the targets. `make build`, `make sessions` and `make check-viewer` are for the viewer; `run`, `test` and `lint` are for version 1. Look at `uptime` before a build or a check, and wait while the load is over 40.
 
 ## Agent instruction files
 
