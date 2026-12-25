@@ -5,7 +5,7 @@ description: Find what keeps costing time in the coding agent sessions of one pr
 
 # Friction
 
-You need the folder of one project and a number of days. If the person did not name the project, ask. Never pick one yourself, and never read sessions of another project.
+You need the folder of one project and a number of days. If the person did not name the project, ask. What you read goes to the provider of the model that you are.
 
 1. Make the short texts. This reads Claude Code, Codex and Copilot sessions of that project only:
 
