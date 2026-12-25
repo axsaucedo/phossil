@@ -1,5 +1,7 @@
 # Proposed decisions, round 3
 
+> **Decided by the owner's notes on 2026-12-25.** What holds now is in [ADR-003](ADR-003-viewer-in-a-pane.md), [ADR-004](ADR-004-agent-data-reads-sqlite-indexes.md) and [ADR-005](ADR-005-what-is-read.md).
+
 Proposed on 2026-12-25, after [the findings](../research/round-3-findings.md). **Nothing here is decided.** They replace the decisions of rounds 1 and 2, which you did not approve. See it running first; the command is at the top of the findings.
 
 Three ADRs, eight decisions. My recommendation is in bold.
