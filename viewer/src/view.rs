@@ -193,6 +193,8 @@ struct View {
     hits: HashMap<i64, Hit>,
     whole: bool,
     took: Option<Duration>,
+    /// Until a key or a click comes, the first row stays picked, also when another session comes there.
+    touched: bool,
     pick: usize,
     top: usize,
     every: bool,
@@ -243,7 +245,7 @@ pub fn run(setup: Setup) -> Result<(), String> {
     }
     let mut view = View {
         all, place: HashMap::new(), helpers: HashMap::new(), rows: Vec::new(), db, jobs, turn, facts_turn: 0, ph: setup.ph, stars: ask::stars(&setup.stars), stars_at: setup.stars, screen: Screen::List, back: Screen::List,
-        wish_text: String::new(), wish: Wish::default(), lit: Vec::new(), hits: HashMap::new(), whole: true, took: None, pick: 0, top: 0, every: false, unfolded: HashSet::new(), passage: (0, String::new()), last: (0, Vec::new()),
+        wish_text: String::new(), wish: Wish::default(), lit: Vec::new(), hits: HashMap::new(), whole: true, took: None, touched: false, pick: 0, top: 0, every: false, unfolded: HashSet::new(), passage: (0, String::new()), last: (0, Vec::new()),
         live: HashMap::new(), reading: None, loaded: false, open: None, facts: None, range: 1, down: 0, note: String::new(), size: terminal.size(), spots: Vec::new(),
     };
     view.typed(setup.words);
@@ -446,7 +448,7 @@ impl View {
                 list.extend(self.helpers.get(&all[n].key).into_iter().flatten().copied().filter(|at| *at != n));
             }
         }
-        self.pick = picked.and_then(|s| list.iter().position(|at| all[*at].s == s)).unwrap_or(self.pick.min(list.len().saturating_sub(1)));
+        self.pick = picked.filter(|_| self.touched).and_then(|s| list.iter().position(|at| all[*at].s == s)).unwrap_or(self.pick.min(list.len().saturating_sub(1)));
         self.rows = list;
     }
 
@@ -455,6 +457,7 @@ impl View {
         self.wish = Wish::read(&self.wish_text);
         self.lit = self.wish.query().map(|(_, lit)| lit).unwrap_or_default();
         self.pick = 0;
+        self.touched = false;
         self.top = 0;
         self.took = None;
         if self.lit.is_empty() {
@@ -1005,6 +1008,7 @@ impl View {
     // Keys
 
     fn key(&mut self, key: Key) -> bool {
+        self.touched = true;
         self.note.clear();
         let finding = self.screen == Screen::Read && self.open.as_ref().is_some_and(|open| open.find.is_some());
         match (&key, self.screen) {
