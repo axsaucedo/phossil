@@ -234,7 +234,7 @@ class Report(unittest.TestCase):
 
     @source("ours")
     def test_the_examples_in_the_readme(self):
-        examples = re.findall(r'^\| `make run ARGS="(.*?)"`', (ROOT / "README.md").read_text(), re.M)
+        examples = re.findall(r'^\| `make run ARGS="(.*?)"`', (ROOT / "docs/friction.md").read_text(), re.M)
         self.assertEqual({example.split()[0] for example in examples}, {*COMMANDS, "show", "report", "compare"})
         with home(two_weeks() | self.mixed()) as folder:
             for example in examples:
