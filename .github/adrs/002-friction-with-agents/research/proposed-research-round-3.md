@@ -15,7 +15,7 @@ ph's own index already covers thousands of his transcripts, so a viewer has to s
 | | Question | How | The idea fails if |
 |---|---|---|---|
 | 1 | What is there in the terminal, and what is good about it? | `ph find` and the terminal programs on this Mac at once. Viewers of sessions after his yes to the list | One of them already does it |
-| 2 | How fast is an index of our own? | Version 1's readers and SQLite, with only the folders he lists. Tool output whole and cut, to see what each costs | It is slower than AgentsView, or a search takes over 0.3 s |
+| 2 | Which data layer: his own DuckDB extension `agent_data`, version 1's readers, or both? | Added at his word on the same day. The extension as it is, on 5.5 GB: first read, again, search, one session, memory. DuckDB against SQLite as the index, with tool output whole and cut. What the extension lacks for a viewer, and the changes tried in a worktree of its repository, never pushed. Its terminal example is tried too | It is slower than AgentsView, or a search takes over 0.3 s |
 | 3 | Is it good to use? | One program in a pane: search as he types, the list with facts beside it, a session read folded, and the first screen with insights | A session as large as his largest opens in over a second, or scrolling lags |
 | 4 | Are the counts right? | Against the files, Codex failures and waiting included | One count is wrong and I can't say why |
 | 5 | Cells or canvas? | The insights once in cells and once as a picture. The engine at `engine-2d` is only read | The picture says nothing that cells don't |
@@ -35,6 +35,7 @@ Single programs from GitHub releases, checked against the checksum there, kept u
 | fast-resume | `github.com/angristan/fast-resume`, `fast-resume-2.17.1-macos-arm64.tar.gz` | 2.17.1 | 5 MB | Finds a session to go on with. 200 stars, MIT, updated today |
 | claude-history | `github.com/raine/claude-history`, `claude-history-darwin-arm64.tar.gz` | 0.1.83 | 27 MB | Search and a reader in the terminal. 561 stars, MIT |
 | Recall | `github.com/OriginalMHV/Recall`, `recall-cli-aarch64-apple-darwin.tar.xz` | 0.1.1 | 0.5 MB | The only small one that says it reads all three agents. 2 stars, MIT |
+| 98 Rust crates | crates.io, exactly those in the `Cargo.lock` of `agent_data_duckdb`, first of all `duckdb` and `libduckdb-sys` 1.10505.0, by `cargo fetch --locked` into a folder under `tmp` | as locked | about 40 MB, a guess | To build a changed `agent_data`. 88 of the 186 it needs are on this Mac already |
 | lnav | `github.com/tstack/lnav`, `lnav-0.14.1-aarch64-macos.zip` | 0.14.1 | 16 MB | The best known reader of large logs, as a model. 10,869 stars, BSD |
 
 Left out: `coding_agent_session_search` has 1,375 stars and a terminal page of its own, but no standard licence. mnemosyne reads Claude Code only.
