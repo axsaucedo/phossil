@@ -235,3 +235,89 @@ make run ARGS="groups --json --home tmp/demo --since 2026-12-07 --until 2026-12-
 
 **Broken:** jq says that it cannot parse the input.
 
+### 13. Secrets stay out
+
+One made-up `curl` command holds a token and a password. Only `show --text` may print text of a session.
+
+```sh
+make run ARGS="show a0d32ee8 --home tmp/demo --since 2026-12-07 --until 2026-12-20"
+make run ARGS="report --json --home tmp/demo --since 2026-12-07 --until 2026-12-20" | grep -c made-up-
+```
+
+![Two places without text, then the number 0](docs/walkthrough/15-secret.svg)
+
+*Both commands, in a terminal 110 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** the two places without any text, and then `0`: neither the token nor the password is in the report.
+
+**Broken:** any number above 0.
+
+### 14. Nothing can leave or be written
+
+`make run` starts the program inside a sandbox of macOS. Here two other programs try to break out of the same sandbox.
+
+```sh
+sandbox-exec -f friction.sb touch tmp/leak
+sandbox-exec -f friction.sb curl -sS https://example.com
+```
+
+![Both programs are refused](docs/walkthrough/16-sandbox.svg)
+
+*Both commands, in a terminal 90 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** `Operation not permitted`, and then `Could not resolve host`.
+
+**Broken:** the file `tmp/leak` exists, or a web page appears.
+
+### 15. The checks
+
+All checks run on made-up and published sessions. They take about half a minute.
+
+```sh
+make test
+```
+
+![85 of 85 checks passed](docs/walkthrough/17-test.svg)
+
+*`make test`, in a terminal 110 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** `85 of 85 checks passed`. The second line says where the expected answers come from: 23 of them from outside this project.
+
+**Broken:** any other number of passed checks. On a busy machine run it once more before you believe a timeout.
+
+## Try it on your own things
+
+Run this in a shell of your own, not through an agent:
+
+```sh
+make run ARGS="report"
+```
+
+It reads `~/.claude/projects`, `~/.copilot/session-state` and `~/.codex/sessions` for the last 14 days. It took 37 seconds on two busy weeks. It writes nothing, so there is nothing to undo. The page shows real names of projects, commands and files, so look before you share it.
+
+Then take an id from the top of the page and open it with `show ID --text`. This prints text of your sessions to the terminal. If an agent runs it for you, its model sees that text. After you fix something, use `compare` with a week before and a week after.
+
+`make check-live` compares the counts on your sessions with ccusage and `jq`. It prints only the names of the comparisons and equal or not, and takes 10 to 13 minutes.
+
+It has run on the sessions of this one Mac only, and only for counts. It has never been tried on another person's sessions, on Linux or Windows, or on months of sessions at once. Nobody has yet read the groups of real sessions and said whether they help.
+
+## What is not there
+
+- **It does not say why.** A cause such as `not found` is a symptom. On two answer keys that no builder had seen, it finds 6 of 16 planted problems. Tools that let a model read the text find 11 to 16.
+- **It proposes no fix.** You read the evidence and decide.
+- **Corrections and stops are upper bounds.** Another program or agent can cause them. The words it looks for are English only.
+- **Masked failures can be false alarms.** How often is not measured.
+- **Tokens of a group are an estimate.** The tokens of an answer are split equally over its calls. The totals by day are exact.
+- **Codex marks only its commands.** Its other calls count as `unmarked`. Copilot does not say which call was refused.
+- **Some sleeps are missed.** A sleep inside a script of Claude Code's `REPL` tool is not seen.
+- **There is no screen to click through, and no colour.** It prints plain text.
+
+Only you can judge whether the top groups are worth fixing, whether the corrections it finds are real ones, and whether a model may read message text in a version 2. That last question is open in `DECISIONS.md`.
+
+## If something looks wrong
+
+Run `make test`. The checks are in `tests/`, and `holdout/` has 37 more, written by someone who did not build the features; `make holdout` runs those.
+
+Read `.github/adrs/001-friction-miner/adrs/ADR-001-read-judge-print.md` first. It has the exact rule for each count. If a number is off, start with `show ID`, open the file at the line it names, and compare it with the rule in `src/friction/rules.py`. If a session is missing or read wrongly, look at the reader of that agent in `src/friction/read/`.
+
+The pictures come from `docs/walkthrough/render.py`. After a change, `make demo` and `python3 docs/walkthrough/render.py` make them again.

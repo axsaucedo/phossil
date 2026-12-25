@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="890" height="64" viewBox="0 0 890 64" font-family="ui-monospace, Menlo, monospace" font-size="13">
+<title>make test</title>
+<rect width="100%" height="100%" rx="8" fill="#140a1f"/>
+<text x="16.0" y="27" textLength="171.6" xml:space="preserve" fill="#e6dff0">85 of 85 checks passed</text>
+<text x="16.0" y="45" textLength="577.2" xml:space="preserve" fill="#e6dff0">checks by source of the expected answer: program 15, data 4, os 4, ours 62</text>
+</svg>

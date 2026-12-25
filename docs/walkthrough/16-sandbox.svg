@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="734" height="64" viewBox="0 0 734 64" font-family="ui-monospace, Menlo, monospace" font-size="13">
+<title>sandbox-exec -f friction.sb touch tmp/leak; sandbox-exec -f friction.sb curl -sS https://example.com</title>
+<rect width="100%" height="100%" rx="8" fill="#140a1f"/>
+<text x="16.0" y="27" textLength="312.0" xml:space="preserve" fill="#e6dff0">touch: tmp/leak: Operation not permitted</text>
+<text x="16.0" y="45" textLength="351.0" xml:space="preserve" fill="#e6dff0">curl: (6) Could not resolve host: example.com</text>
+</svg>
