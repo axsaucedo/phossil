@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="890" height="748" viewBox="0 0 890 748" font-family="ui-monospace, Menlo, monospace" font-size="13">
+<title>make run ARGS=&quot;show f9109648 --text --home tmp/demo --since 2026-12-07 --until 2026-12-20&quot;</title>
+<rect width="100%" height="100%" rx="8" fill="#140a1f"/>
+<text x="16.0" y="27" textLength="234.0" xml:space="preserve" fill="#e6dff0">show, 2026-12-07 to 2026-12-20</text>
+<text x="16.0" y="45" textLength="483.6" xml:space="preserve" fill="#e6dff0">failed  c00bake  .claude/projects/-work-bakery/c00bake.jsonl:5</text>
+<text x="16.0" y="63" textLength="132.6" xml:space="preserve" fill="#e6dff0">    Exit code 127</text>
+<text x="16.0" y="81" textLength="273.0" xml:space="preserve" fill="#e6dff0">    make: eslint: command not found</text>
+<text x="16.0" y="99" textLength="234.0" xml:space="preserve" fill="#e6dff0">    make: *** [lint] Error 127</text>
+<text x="16.0" y="117" textLength="483.6" xml:space="preserve" fill="#e6dff0">failed  c10bake  .claude/projects/-work-bakery/c10bake.jsonl:5</text>
+<text x="16.0" y="135" textLength="132.6" xml:space="preserve" fill="#e6dff0">    Exit code 127</text>
+<text x="16.0" y="153" textLength="273.0" xml:space="preserve" fill="#e6dff0">    make: eslint: command not found</text>
+<text x="16.0" y="171" textLength="234.0" xml:space="preserve" fill="#e6dff0">    make: *** [lint] Error 127</text>
+<text x="16.0" y="189" textLength="483.6" xml:space="preserve" fill="#e6dff0">failed  p00ship  .copilot/session-state/p00ship/events.jsonl:3</text>
+<text x="16.0" y="207" textLength="132.6" xml:space="preserve" fill="#e6dff0">    Exit code 127</text>
+<text x="16.0" y="225" textLength="273.0" xml:space="preserve" fill="#e6dff0">    make: eslint: command not found</text>
+<text x="16.0" y="243" textLength="234.0" xml:space="preserve" fill="#e6dff0">    make: *** [lint] Error 127</text>
+<text x="16.0" y="261" textLength="483.6" xml:space="preserve" fill="#e6dff0">failed  c20bake  .claude/projects/-work-bakery/c20bake.jsonl:5</text>
+<text x="16.0" y="279" textLength="132.6" xml:space="preserve" fill="#e6dff0">    Exit code 127</text>
+<text x="16.0" y="297" textLength="273.0" xml:space="preserve" fill="#e6dff0">    make: eslint: command not found</text>
+<text x="16.0" y="315" textLength="234.0" xml:space="preserve" fill="#e6dff0">    make: *** [lint] Error 127</text>
+<text x="16.0" y="333" textLength="514.8" xml:space="preserve" fill="#e6dff0">failed  d00lamp  .claude/projects/-work-lighthouse/d00lamp.jsonl:5</text>
+<text x="16.0" y="351" textLength="132.6" xml:space="preserve" fill="#e6dff0">    Exit code 127</text>
+<text x="16.0" y="369" textLength="273.0" xml:space="preserve" fill="#e6dff0">    make: eslint: command not found</text>
+<text x="16.0" y="387" textLength="234.0" xml:space="preserve" fill="#e6dff0">    make: *** [lint] Error 127</text>
+<text x="16.0" y="405" textLength="483.6" xml:space="preserve" fill="#e6dff0">failed  c30bake  .claude/projects/-work-bakery/c30bake.jsonl:5</text>
+<text x="16.0" y="423" textLength="132.6" xml:space="preserve" fill="#e6dff0">    Exit code 127</text>
+<text x="16.0" y="441" textLength="273.0" xml:space="preserve" fill="#e6dff0">    make: eslint: command not found</text>
+<text x="16.0" y="459" textLength="234.0" xml:space="preserve" fill="#e6dff0">    make: *** [lint] Error 127</text>
+<text x="16.0" y="477" textLength="483.6" xml:space="preserve" fill="#e6dff0">failed  c40bake  .claude/projects/-work-bakery/c40bake.jsonl:5</text>
+<text x="16.0" y="495" textLength="132.6" xml:space="preserve" fill="#e6dff0">    Exit code 127</text>
+<text x="16.0" y="513" textLength="273.0" xml:space="preserve" fill="#e6dff0">    make: eslint: command not found</text>
+<text x="16.0" y="531" textLength="234.0" xml:space="preserve" fill="#e6dff0">    make: *** [lint] Error 127</text>
+<text x="16.0" y="549" textLength="483.6" xml:space="preserve" fill="#e6dff0">failed  p10ship  .copilot/session-state/p10ship/events.jsonl:3</text>
+<text x="16.0" y="567" textLength="132.6" xml:space="preserve" fill="#e6dff0">    Exit code 127</text>
+<text x="16.0" y="585" textLength="273.0" xml:space="preserve" fill="#e6dff0">    make: eslint: command not found</text>
+<text x="16.0" y="603" textLength="234.0" xml:space="preserve" fill="#e6dff0">    make: *** [lint] Error 127</text>
+<text x="16.0" y="621" textLength="483.6" xml:space="preserve" fill="#e6dff0">failed  c60bake  .claude/projects/-work-bakery/c60bake.jsonl:5</text>
+<text x="16.0" y="639" textLength="132.6" xml:space="preserve" fill="#e6dff0">    Exit code 127</text>
+<text x="16.0" y="657" textLength="273.0" xml:space="preserve" fill="#e6dff0">    make: eslint: command not found</text>
+<text x="16.0" y="675" textLength="234.0" xml:space="preserve" fill="#e6dff0">    make: *** [lint] Error 127</text>
+<text x="16.0" y="693" textLength="631.8" xml:space="preserve" fill="#e6dff0">stopped and corrected are upper bounds: a program or another agent can cause them</text>
+<text x="16.0" y="711" textLength="218.4" xml:space="preserve" fill="#e6dff0">1 records could not be read:</text>
+<text x="16.0" y="729" textLength="522.6" xml:space="preserve" fill="#e6dff0">  .claude/projects/-work-lighthouse/d10lamp.jsonl:8 JSONDecodeError</text>
+</svg>
