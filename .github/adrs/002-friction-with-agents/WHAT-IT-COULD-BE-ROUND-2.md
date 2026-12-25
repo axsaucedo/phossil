@@ -1,5 +1,7 @@
 # What it could be, round 2
 
+> **Not approved, 2026-12-25.** The owner wants the viewer in the terminal, in ph, and not a page in a browser. The numbers on AgentsView stay as the measure. See [the third round](research/proposed-research-round-3.md).
+
 One page, 2026-12-25. The decisions are in [adrs/proposed-adrs-round-2.md](adrs/proposed-adrs-round-2.md).
 
 ## In five sentences
