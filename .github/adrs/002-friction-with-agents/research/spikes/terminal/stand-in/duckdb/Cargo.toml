@@ -1,0 +1,7 @@
+[package]
+name="duckdb"
+version="1.10505.0"
+edition="2021"
+build="build.rs"
+[dependencies]
+macros={path="../macros"}

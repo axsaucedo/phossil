@@ -1,5 +1,7 @@
 # Proposed decisions, round 2
 
+> **Not approved, 2026-12-25.** The owner wants the viewer in the terminal, in ph, and not a page in a browser. The numbers on AgentsView stay as the measure. See [the third round](../research/proposed-research-round-3.md).
+
 Proposed on 2026-12-25, after [the findings](../research/round-2-findings.md). **Nothing here is decided.** They replace [the first ones](proposed-adrs.md), which you did not approve. See it running first; the command is at the top of the findings.
 
 Two ADRs, six decisions. My recommendation is in bold.
