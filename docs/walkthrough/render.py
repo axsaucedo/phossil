@@ -32,8 +32,8 @@ PICTURES = {
     "12-ccusage": (120, 'CLAUDE_CONFIG_DIR=$PWD/tmp/demo/.claude sandbox-exec -f friction.sb ccusage claude daily --offline --since 20261207 --until 20261220'),
     "13-narrow": (132, f'make run ARGS="groups --agent codex --project lighthouse {SPAN}"'),
     "14-json": (100, f"make run ARGS=\"groups --json {SPAN}\" | jq -c '.rows[] | [.id, .target, .sessions]'"),
-    "15-secret": (110, f'make run ARGS="show a0d32ee8 {SPAN}"; make run ARGS="report --json {SPAN}" | grep -c made-up-'),
-    "16-sandbox": (90, "sandbox-exec -f friction.sb touch tmp/leak; sandbox-exec -f friction.sb curl -sS https://example.com"),
+    "15-secret": (110, f'grep -c made-up- tmp/demo/.claude/projects/-work-bakery/c40bake.jsonl; make run ARGS="show a0d32ee8 {SPAN}"; make run ARGS="report --json {SPAN}" | grep -c made-up-'),
+    "16-sandbox": (90, "sandbox-exec -f friction.sb touch tmp/leak; sandbox-exec -f friction.sb curl -sS https://example.com; curl -sS -o tmp/page -w '%{http_code}\\n' https://example.com"),
     "17-test": (110, "make test"),
 }
 BASE = ["#2b1d3a", "#ff6b81", "#7fdb9a", "#f5c76b", "#7aa2ff", "#d48cff", "#6fd6e0", INK]
@@ -44,7 +44,7 @@ def run(command, columns):
     """What the command prints into a terminal of this size."""
     ours, theirs = pty.openpty()
     fcntl.ioctl(theirs, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, columns, 0, 0))
-    child = subprocess.Popen(["/bin/sh", "-c", command], cwd=ROOT, stdin=subprocess.DEVNULL, stdout=theirs, stderr=theirs, env={**os.environ, "TERM": "xterm-256color", "COLUMNS": str(columns)})
+    child = subprocess.Popen(["/bin/sh", "-c", command], cwd=ROOT, stdin=subprocess.DEVNULL, stdout=theirs, stderr=theirs, env={**os.environ, "TERM": "xterm-256color", "TZ": "UTC", "COLUMNS": str(columns)})
     os.close(theirs)
     said = b""
     while True:
