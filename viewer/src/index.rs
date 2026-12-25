@@ -11,9 +11,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{RecvTimeoutError, sync_channel};
 use std::time::{Duration, Instant};
 
-const VERSION: i64 = 1;
+const VERSION: i64 = 2;
+/// Says that a database is an index of ours, so that no other file is ever taken for one.
+const OURS: i64 = 0x5e55_1045;
 const SCHEMA: &str = "
-create table files(path text primary key, size int, mtime int, lines int, s int) without rowid;
+create table files(path text primary key, size int, mtime int, lines int, tail int, s int) without rowid;
 create table sessions(s integer primary key, key text, agent text, parent text, helper int, attended int, folder text, project text, branch text, title text, path text,
   start int, end int, calls int, failed int, refused int, waited int, spoken int, input int, output int, written int, cached int, model text);
 create table said(id integer primary key, s int, line int, who int, at int, text text);
@@ -48,6 +50,16 @@ pub struct Progress {
     pub all: usize,
 }
 
+/// What is wrong with an index, and what helps.
+pub fn trouble(path: &Path, error: rusqlite::Error) -> String {
+    let path = path.display();
+    match error {
+        rusqlite::Error::InvalidParameterName(why) => format!("{path}: {why}. Give another file with --index"),
+        rusqlite::Error::SqliteFailure(code, _) if matches!(code.code, rusqlite::ErrorCode::NotADatabase | rusqlite::ErrorCode::DatabaseCorrupt) => format!("{path} is no index, or it is damaged. If it is the index, delete it: it is made again"),
+        error => format!("the index {path}: {error}"),
+    }
+}
+
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     if let Some(folder) = path.parent() {
         let _ = std::fs::DirBuilder::new().recursive(true).mode(0o700).create(folder);
@@ -55,7 +67,7 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     let db = Connection::open(path)?;
     let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
     db.busy_timeout(Duration::from_secs(20))?;
-    db.execute_batch("pragma journal_mode=wal; pragma synchronous=off; pragma cache_size=-65536; pragma temp_store=memory; pragma mmap_size=4000000000;")?;
+    db.execute_batch("pragma journal_mode=wal; pragma synchronous=off; pragma cache_size=-65536; pragma temp_store=memory;")?;
     Ok(db)
 }
 
@@ -65,6 +77,11 @@ impl Index {
         // A lock first: two viewers can start at the same moment.
         let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let version: i64 = tx.query_row("pragma user_version", [], |row| row.get(0))?;
+        let ours: i64 = tx.query_row("pragma application_id", [], |row| row.get(0))?;
+        let tables: i64 = tx.query_row("select count(*) from sqlite_master", [], |row| row.get(0))?;
+        if ours != OURS && tables > 0 {
+            return Err(rusqlite::Error::InvalidParameterName("this is a database of another program".into()));
+        }
         if version != VERSION {
             // It is only a copy, so another version of it is thrown away and read again.
             for table in ["files", "sessions", "said", "calls", "used", "words"] {
@@ -72,6 +89,7 @@ impl Index {
             }
             tx.execute_batch(SCHEMA)?;
             tx.pragma_update(None, "user_version", VERSION)?;
+            tx.pragma_update(None, "application_id", OURS)?;
         }
         tx.commit()?;
         Ok(Index { db, homes, hot: Vec::new(), last_scan: None })
@@ -179,13 +197,16 @@ impl Index {
             let one = &new[at];
             match session {
                 Some(session) if !(session.said.is_empty() && session.calls.is_empty() && session.usage.is_empty()) => {
-                    let lines = known.get(&one.path).filter(|(size, _, lines)| *size <= one.size && *lines <= session.lines).map(|(_, _, lines)| *lines);
+                    let lines = known.get(&one.path).filter(|(size, _, lines)| *size <= one.size && *lines <= session.lines).map(|(size, _, lines)| (*size, *lines));
+                    // Files only grow. If what stood at the old end is not there any more, the file was written anew.
+                    let before = || tx.query_row("select tail from files where path=?", [&one.path], |row| row.get::<_, i64>(0)).ok();
+                    let lines = lines.filter(|(size, _)| before() == Some(tail(&one.path, *size))).map(|(_, lines)| lines);
                     put(&tx, one, session, lines, &mut id)?;
                 }
                 // Nothing in it for a person to see. It is noted, so that it is not read again.
                 _ => {
                     forget(&tx, &one.path)?;
-                    tx.execute("insert or replace into files values(?,?,?,0,null)", params![one.path, one.size, one.mtime])?;
+                    tx.execute("insert or replace into files values(?,?,?,0,0,null)", params![one.path, one.size, one.mtime])?;
                 }
             }
         }
@@ -203,6 +224,17 @@ fn look_at(file: &SessionFile) -> Option<Found> {
     let about = std::fs::metadata(&file.path).ok()?;
     let copy = SessionFile { provider: file.provider, session_id: file.session_id.clone(), is_agent: file.is_agent, path: file.path.clone() };
     Some(Found { path: file.path.to_string_lossy().into_owned(), size: about.len() as i64, mtime: about.mtime() * 1000 + about.mtime_nsec() / 1_000_000, file: copy })
+}
+
+/// A number for the last bytes before a place in a file.
+fn tail(path: &str, end: i64) -> i64 {
+    use std::hash::Hasher;
+    let from = (end - 4096).max(0);
+    let mut raw = vec![0; (end - from) as usize];
+    let read = std::fs::File::open(path).and_then(|file| std::os::unix::fs::FileExt::read_exact_at(&file, &mut raw, from as u64));
+    let mut hasher = std::hash::DefaultHasher::new();
+    hasher.write(&raw);
+    if read.is_ok() { (hasher.finish() >> 1) as i64 } else { -1 }
 }
 
 fn forget(tx: &Connection, path: &str) -> rusqlite::Result<()> {
@@ -333,7 +365,7 @@ fn put(tx: &Connection, one: &Found, mut session: Session, lines: Option<i64>, i
             start, end, session.calls.len() as i64, failed, refused, waited, spoken, sums[0], sums[1], sums[2], sums[3], model
         ],
     )?;
-    tx.execute("insert or replace into files values(?,?,?,?,?)", params![one.path, one.size, one.mtime, session.lines, s])?;
+    tx.execute("insert or replace into files values(?,?,?,?,?,?)", params![one.path, one.size, one.mtime, session.lines, tail(&one.path, one.size), s])?;
     Ok(())
 }
 

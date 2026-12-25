@@ -60,6 +60,8 @@ struct Open {
     find: Option<String>,
     found: String,
     lines_known: i64,
+    /// When the session was last seen to have changed.
+    seen: (i64, i64),
 }
 
 #[derive(Clone)]
@@ -117,7 +119,7 @@ pub fn many(n: i64) -> String {
 pub fn dollars(cost: f64) -> String {
     match cost {
         c if c >= 10_000.0 => format!("${:.1}k", c / 1e3),
-        c if c >= 100.0 => format!("${c:.0}"),
+        c if c >= 100.0 => format!("${}", many(c.round() as i64)),
         c => format!("${c:.2}"),
     }
 }
@@ -210,7 +212,7 @@ struct View {
 }
 
 pub fn run(setup: Setup) -> Result<(), String> {
-    let problem = |error: rusqlite::Error| format!("the index {}: {error}", setup.index.display());
+    let problem = |error| index::trouble(&setup.index, error);
     // Made here, so that every other connection finds its tables.
     let index = Index::new(&setup.index, setup.homes).map_err(problem)?;
     let db = ask::reader(&setup.index).map_err(problem)?;
@@ -426,15 +428,11 @@ impl View {
         let title = self.wish.words.trim().to_lowercase();
         let mut rows: Vec<(i64, i64, usize)> = Vec::new();
         for (n, meta) in all.iter().enumerate() {
-            if !self.wish.takes(meta, at) || self.wish.has("starred") && !self.stars.contains(&meta.key) || self.wish.has("live") && self.pane(meta).is_none() || self.wish.has("helper") && !meta.helper {
+            if !self.wish.takes(meta, at) {
                 continue;
             }
-            let shown = if searching {
-                self.hits.contains_key(&meta.s) || !title.is_empty() && meta.title.to_lowercase().contains(&title)
-            } else {
-                // Runs without a person are many and rarely what one looks for, unless they are asked for.
-                every || meta.attended && !meta.helper || self.wish.has("helper") || self.wish.has("starred") || self.pane(meta).is_some()
-            };
+            let found = searching.then(|| self.hits.contains_key(&meta.s) || !title.is_empty() && meta.title.to_lowercase().contains(&title));
+            let shown = self.wish.lists(meta, found.or(every.then_some(true)), self.stars.contains(&meta.key), self.pane(meta).is_some());
             if shown {
                 let waits = !searching && self.pane(meta).is_some_and(|pane| pane.state == "blocked");
                 rows.push((if waits { 0 } else { 1 }, -meta.end, n));
@@ -671,7 +669,7 @@ impl View {
             Ok(items) => items,
             Err(error) => return self.note = format!("this session can't be read: {error}"),
         };
-        self.open = Some(Open { s: meta.s, lines_known: last_line(&items), items, open: HashSet::new(), shut: HashSet::new(), printed: HashMap::new(), lines: Vec::new(), laid: 0, pick: 0, top: 0, find: None, found: String::new() });
+        self.open = Some(Open { s: meta.s, seen: (meta.end, meta.calls), lines_known: last_line(&items), items, open: HashSet::new(), shut: HashSet::new(), printed: HashMap::new(), lines: Vec::new(), laid: 0, pick: 0, top: 0, find: None, found: String::new() });
         self.screen = Screen::Read;
         if let Some(hit) = self.hits.get(&meta.s).copied().filter(|_| !self.lit.is_empty()) {
             self.jump_to(hit.id);
@@ -680,7 +678,12 @@ impl View {
 
     /// What has come to the open session since.
     fn grow(&mut self) {
+        let Some(meta) = self.open.as_ref().and_then(|open| self.by_id(open.s)) else { return };
         let Some(open) = &mut self.open else { return };
+        if open.seen == (meta.end, meta.calls) {
+            return;
+        }
+        open.seen = (meta.end, meta.calls);
         if let Ok(items) = ask::items(&self.db, open.s) {
             if items.len() != open.items.len() || last_line(&items) != open.lines_known {
                 let here = open.lines.get(open.pick).map(|line| (line.item, open.pick));

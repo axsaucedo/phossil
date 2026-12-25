@@ -1,4 +1,5 @@
 //! What the screens and the command line ask of the index.
+use crate::cells::BEGIN;
 use crate::prices;
 use agent_data_readers::calls::{CallsOf, SessionFile};
 use agent_data_readers::detect;
@@ -87,7 +88,7 @@ impl Wish {
     }
 
     pub fn has(&self, what: &str) -> bool {
-        self.is.iter().any(|one| what.starts_with(one.as_str()))
+        self.is.iter().any(|one| what.starts_with(one.as_str()) || one.strip_suffix('s') == Some(what))
     }
 
     pub fn takes(&self, meta: &Meta, now: i64) -> bool {
@@ -95,6 +96,16 @@ impl Wish {
             && self.agent.as_ref().is_none_or(|agent| meta.agent.starts_with(agent.as_str()))
             && self.days.is_none_or(|days| meta.end >= now - (days * 86_400_000.0) as i64)
             && (!self.has("failed") || meta.failed > 0)
+    }
+
+    /// Whether a session belongs in the list. Runs without a person are many and rarely what one looks for, so they
+    /// are there only if something in them was found, or if they are asked for.
+    pub fn lists(&self, meta: &Meta, found: Option<bool>, starred: bool, live: bool) -> bool {
+        let asked = [("starred", starred), ("live", live), ("helper", meta.helper)];
+        if asked.iter().any(|(name, is)| self.has(name) && !is) {
+            return false;
+        }
+        found.unwrap_or(self.has("all") || meta.attended && !meta.helper || live || asked.iter().any(|(name, _)| self.has(name)))
     }
 
     /// The words as the full-text index wants them, and in small letters to light them up.
@@ -108,7 +119,7 @@ impl Wish {
                 let tokens: Vec<String> = group.split(|c: char| !c.is_alphanumeric()).filter(|token| !token.is_empty()).map(str::to_lowercase).collect();
                 if !tokens.is_empty() {
                     parts.push(format!("\"{}\"", tokens.join(" ")));
-                    lit.push(group.trim().to_lowercase());
+                    lit.push(format!("{BEGIN}{}", group.trim().to_lowercase()));
                 }
             }
         }

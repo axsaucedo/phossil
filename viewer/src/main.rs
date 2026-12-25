@@ -119,7 +119,7 @@ fn run(asked: Asked) -> Result<(), String> {
         return view::run(view::Setup { words: rest, ..asked.setup });
     }
     let problem = |error: rusqlite::Error| format!("the index: {error}");
-    let mut index = Index::new(&asked.setup.index, asked.setup.homes).map_err(problem)?;
+    let mut index = Index::new(&asked.setup.index, asked.setup.homes).map_err(|error| index::trouble(&asked.setup.index, error))?;
     let loud = unsafe { libc::isatty(2) == 1 };
     let read = index.refresh(asked.setup.threads, &mut |Progress { done, all }| {
         if loud && all > 200 {
@@ -134,7 +134,7 @@ fn run(asked: Asked) -> Result<(), String> {
     let db = &index.db;
     let metas = ask::sessions(db).map_err(problem)?;
     match command {
-        "find" => find(db, &metas, &rest, asked.limit, asked.json).map_err(problem),
+        "find" => find(db, &metas, &rest, asked.limit, asked.json, &ask::stars(&asked.setup.stars)).map_err(problem),
         "show" => show(db, &metas, rest.trim(), asked.json, asked.output, asked.call),
         "usage" => usage(db, &metas, &rest, asked.json).map_err(problem),
         _ => {
@@ -167,14 +167,14 @@ fn about(meta: &Meta) -> Value {
     })
 }
 
-fn find(db: &rusqlite::Connection, metas: &[Meta], text: &str, limit: usize, as_json: bool) -> rusqlite::Result<()> {
+fn find(db: &rusqlite::Connection, metas: &[Meta], text: &str, limit: usize, as_json: bool, stars: &std::collections::HashSet<String>) -> rusqlite::Result<()> {
     // On the command line nothing is still being typed, so the last word is whole.
     let wish = Wish::read(&format!("{text} "));
     let now = view::now();
     let chosen: BTreeMap<i64, &Meta> = metas.iter().filter(|meta| wish.takes(meta, now)).map(|meta| (meta.s, meta)).collect();
     let mut found: Vec<(&Meta, Option<ask::Hit>)> = match wish.query() {
-        Some((query, _)) => ask::find(db, &query, &|s| chosen.contains_key(&s), usize::MAX, &|| false)?.0.into_iter().map(|(s, hit)| (chosen[&s], Some(hit))).collect(),
-        None => chosen.values().filter(|meta| wish.has("all") || wish.has("helper") && meta.helper || meta.attended && !meta.helper).map(|meta| (*meta, None)).collect(),
+        Some((query, _)) => ask::find(db, &query, &|s| chosen.contains_key(&s), usize::MAX, &|| false)?.0.into_iter().map(|(s, hit)| (chosen[&s], Some(hit))).filter(|(meta, _)| wish.lists(meta, Some(true), stars.contains(&meta.key), false)).collect(),
+        None => chosen.values().filter(|meta| wish.lists(meta, None, stars.contains(&meta.key), false)).map(|meta| (*meta, None)).collect(),
     };
     found.sort_by_key(|(meta, _)| (-meta.end, meta.s));
     let (all, words) = (found.len(), wish.query().map(|(_, lit)| lit).unwrap_or_default());

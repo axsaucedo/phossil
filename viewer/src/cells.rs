@@ -212,6 +212,9 @@ impl Row {
     }
 }
 
+/// Stands before a word that counts only where a word begins, as in the full-text index.
+pub const BEGIN: char = '\u{1}';
+
 /// Where words stand in a text, whatever their case, in order.
 pub fn places(text: &str, words: &[String]) -> Vec<(usize, usize)> {
     let mut found = Vec::new();
@@ -228,11 +231,22 @@ pub fn places(text: &str, words: &[String]) -> Vec<(usize, usize)> {
 
 /// Where to begin to show a text: where the words stand together, else at the first of them.
 pub fn best(text: &str, words: &[String]) -> usize {
-    find(text, &words.join(" ")).or_else(|| places(text, words).first().copied()).map_or(0, |(at, _)| at)
+    find(text, &words.join(" ").replace(BEGIN, "")).or_else(|| places(text, words).first().copied()).map_or(0, |(at, _)| at)
 }
 
 /// The first place of a word in lower case, as bytes of the text itself. Lower case can have another length.
 pub fn find(text: &str, word: &str) -> Option<(usize, usize)> {
+    if let Some(word) = word.strip_prefix(BEGIN) {
+        let mut from = 0;
+        while let Some((a, b)) = find(&text[from..], word) {
+            let (a, b) = (from + a, from + b);
+            if !text[..a].chars().next_back().is_some_and(char::is_alphanumeric) || !word.starts_with(char::is_alphanumeric) {
+                return Some((a, b));
+            }
+            from = a + text[a..].chars().next().map_or(1, char::len_utf8);
+        }
+        return None;
+    }
     if text.is_ascii() && word.is_ascii() {
         let (text, word) = (text.as_bytes(), word.as_bytes());
         let first = [word.first()?.to_ascii_lowercase(), word.first()?.to_ascii_uppercase()];
