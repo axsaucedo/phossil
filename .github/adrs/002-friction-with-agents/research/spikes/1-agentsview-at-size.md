@@ -29,4 +29,4 @@ One line in its settings: `sync_include_cwd_prefixes = ["/work/own"]`. On the sm
 
 ## 3. Can it have his look? Yes, without copying its code
 
-Its own settings have dark and light, and no colours of one's own that reach far enough. [neon.py](viewer/neon.py) is 40 lines. It passes the page on and adds [neon.css](viewer/neon.css), which sets colour names and draws one line of light. If a new version renames a colour, that colour falls back to its own dark look and nothing breaks.
+Its own settings have dark and light, and no colours of one's own that reach far enough. [neon.py](viewer/neon.py) is 30 lines. It passes the page on and adds [neon.css](viewer/neon.css), which sets colour names and draws one line of light. If a new version renames a colour, that colour falls back to its own dark look and nothing breaks.

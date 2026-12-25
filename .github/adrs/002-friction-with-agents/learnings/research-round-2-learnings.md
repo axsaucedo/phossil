@@ -1,6 +1,6 @@
 # Learnings of the second round
 
-- 2026-12-25. AgentsView names all its colours as variables, and one layer of them is meant for a page around it. 20 lines of colours, put in by a page server of 40 lines, give it the purple neon. Its code is not copied.
+- 2026-12-25. AgentsView names all its colours as variables, and one layer of them is meant for a page around it. 15 lines of style, put in by a page server of 30 lines, give it the purple neon. Its code is not copied.
 - 2026-12-25. AgentsView's telemetry is off unless one opts in, says its configuration page for v0.53.0. An earlier version of this line said the opposite, from a guess. All runs here set `DO_NOT_TRACK=1`, and the sandbox refuses the network anyway. It looks for updates on its own unless `disable_update_check = true` is in its settings.
 - 2026-12-25. Its "Generate" button for an insight starts an agent program that reads sessions. That is a model reading session text, so it needs his word before it is used on real ones.
 - 2026-12-25. A search in all tool output for one or two letters can take 12 seconds in AgentsView, since its index knows pieces of three letters. From three letters on it takes 0.05 to 0.3 seconds. A search as you type has to wait for the third letter.
