@@ -18,7 +18,8 @@ macOS runs it in a sandbox that refuses the network and every file write. There 
 
 ## Set up
 
-You need macOS with `make`, `git`, Python 3 (checked with 3.13) `jq` and `ccusage` (checked with 20.0.46) are needed for steps 10, 12 and 15 only. This Mac has them all, and the checkout is there: `friction-miner`. On another Mac, run `git clone git@github.com:axsaucedo/friction-miner.
+You need macOS with `make`, `git` and Python 3 (checked with 3.13). `jq` and `ccusage` (checked with 20.0.46) are needed for steps 10, 12 and 15 and for some commands on your own sessions. This Mac has them all, and the checkout is there: `friction-miner`. On another Mac, run `git clone git@github.com:axsaucedo/friction-miner.There, also change the path of `ccusage` in step 10 and the one at the top of `docs/walkthrough/render.py`.
+
 ```sh
 make -C friction-miner setup
 make -C friction-miner demo
@@ -28,7 +29,7 @@ There is nothing to build, and each command takes under a second. `setup` says w
 
 ## Feature tour
 
-Paste any block into a fresh shell in any directory. The blocks do not depend on each other. Each takes a second or two, but for the last. They read only `tmp/demo`, never your own sessions. Where a block starts with `demo`, that line writes the made-up sessions again; the one line it prints is not in the pictures. The pictures are the files in `docs/walkthrough`. Most end with a note that 1 record could not be read. That is on purpose: one file has a line that was cut off, as after a crash.
+Paste any block into a fresh shell in any directory. The blocks do not depend on each other. Each takes a second or two, but for the last. Steps 1 to 13 read only `tmp/demo`, and none reads your own sessions. Where a block starts with `demo`, that line writes the made-up sessions again; the one line it prints is not in the pictures. The pictures are the files in `docs/walkthrough`. Most end with a note that 1 record could not be read. That is on purpose: one file has a line that was cut off, as after a crash.
 
 ### 1. The whole story on one page
 
@@ -259,7 +260,7 @@ make -C friction-miner run ARGS="report --json --home tmp/demo --since 2026-12-0
 
 *The three commands after `demo`, in a terminal 110 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
 
-**Right:** `1`, then the two places without any text, and then `0`: neither the token nor the password is in the report.
+**Right:** `1`, then the two places without any text, and then `0`: neither the token nor the password is in the report. The block ends with exit code 1, which is how `grep` says that it found nothing.
 
 **Broken:** the last number is above 0.
 
@@ -306,7 +307,7 @@ Run this in a shell of your own, not through an agent:
 make -C friction-miner run ARGS="report"
 ```
 
-It reads `~/.claude/projects`, `~/.copilot/session-state`, `~/.codex/sessions` and `~/.codex/archived_sessions` for the last 14 days. It took 25 to 37 seconds on two busy weeks. It writes nothing, so there is nothing to undo. The page shows real names of projects, commands and files, so look before you share it.
+It reads `~/.claude/projects`, `~/.copilot/session-state`, `~/.codex/sessions` and `~/.codex/archived_sessions` for the last 14 days. It took 25 to 37 seconds on two busy weeks. It writes nothing, so there is nothing to undo. The page shows real names of projects, commands and files, so look before you share it. The command on its last line works from the root of the repository only.
 
 Then open the evidence of the group whose commands fail in most sessions. The inner command finds its id. For another group, put its id from the page in place of `$(...)`.
 
@@ -359,9 +360,9 @@ make -C friction-miner holdout
 
 Read `.github/adrs/001-friction-miner/adrs/ADR-001-read-judge-print.md` first. It has the exact rule for each count. If a number is off, start with `make -C friction-miner run ARGS="show ID"`, open the file at the line it names (the path starts below your home folder, or below `tmp/demo` in the tour), and compare it with the rule in `src/friction/rules.py`. If a session is missing or read wrongly, look at the reader of that agent in `src/friction/read`.
 
-All pictures but the diagram come from `docs/walkthrough/render.py`. After a change, this makes them again:
+All pictures but the diagram come from `docs/walkthrough/render.py`. After a change, this makes them again. It also runs the checks once, for the last picture:
 
 ```sh
 make -C friction-miner demo
-python3 docs/walkthrough/render.py
+~/.pyenv/shims/python3 docs/walkthrough/render.py
 ```
