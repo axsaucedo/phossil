@@ -8,6 +8,7 @@ Run on 2026-12-25. Graded by Opus workers that did not know which tool wrote whi
 | Plain agent, run 2 | 16 | 16 | 16 | 8, 8, 8 |
 | Plain agent, three sets at once, raw files | 16 | 15 | 16 | 8, 8, 8 |
 | Plain agent, three sets at once, shortened text | 16 | 16 | 16 | 8, 8, 8 |
+| Plain agent, one project, shortened text | 16 | - | 16 | 8, -, 8 |
 | Plain agent, starts from version 1's counts | - | - | 16 | 8 |
 | agent-friction with its model step, run 1 | 16 | 15 | 11 | 7, 8, 6 |
 | agent-friction with its model step, run 2 | 16 | - | - | 8 |
@@ -28,7 +29,7 @@ Run on 2026-12-25. Graded by Opus workers that did not know which tool wrote whi
 
 Version 1 had 6 and 6 on sets 3 and 4 when it was built. Today's graders give 4 and 3 for its report command. They are stricter with a table row that shows a symptom only.
 
-One report was graded twice, by two graders: totalrecall on set 5, 12 points and 6 fixes both times. They did not agree on how many statements were wrong (2 and 8).
+Three reports were graded twice, by different graders: totalrecall on set 5 and agent-friction on sets 3 and 5. Points and fixes were the same each time. The number of wrong statements was not: 2 and 8, 4 and 6, 5 and 5.
 
 ## Seconds and tokens
 
@@ -83,3 +84,7 @@ One report was graded twice, by two graders: totalrecall on set 5, 12 points and
 | set5-counts-1 (spike 1) | 123 | 194752 |
 | grading set3-r4 | 101 | 118470 |
 | grading set5-r3 | 87 | 179045 |
+| set5-onetrim-1 | 113 | 143833 |
+| set3-onetrim-1 | 153 | 153032 |
+| check of the proposals | 130 | 158633 |
+| grading set3-r5 and set5-r4 | 131 | 227209 |
