@@ -166,3 +166,72 @@ make run ARGS="calls --home tmp/demo --since 2026-12-07 --until 2026-12-20"
 
 **Broken:** the columns of a row do not add up to `calls`.
 
+### 9. Which sessions there are
+
+Each session with its project and time. A subagent names its parent.
+
+```sh
+make run ARGS="sessions --home tmp/demo --since 2026-12-07 --until 2026-12-20"
+```
+
+![Twenty sessions of three agents](docs/walkthrough/10-sessions.svg)
+
+*`sessions`, in the time zone UTC, in a terminal 100 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** 20 rows. `oven` and `dough` have `c90bake` as parent. The clock times follow your time zone, so they can differ from the picture by whole hours.
+
+**Broken:** an agent is missing, or a subagent has no parent.
+
+### 10. Tokens, against another program
+
+The first command is ours. The second is ccusage, a separate program, on the same files. It gets no network, and it reads only the made-up folder.
+
+```sh
+make run ARGS="tokens --agent claude --home tmp/demo --since 2026-12-07 --until 2026-12-20"
+CLAUDE_CONFIG_DIR=$PWD/tmp/demo/.claude sandbox-exec -f friction.sb ccusage claude daily --offline --since 20261207 --until 20261220
+```
+
+![Tokens by day as friction counts them](docs/walkthrough/11-tokens.svg)
+
+*The first command, in a terminal 90 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+![Tokens by day as ccusage counts them](docs/walkthrough/12-ccusage.svg)
+
+*The second command, in a terminal 120 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** every day is equal in both. The totals are 2,360 input, 15,340 output, 53,100 written to the cache and 1,239,000 read from it.
+
+**Broken:** one number differs.
+
+### 11. Narrow it down
+
+Every command but `compare` takes a period. All take `--agent` and `--project`.
+
+```sh
+make run ARGS="groups --agent codex --project lighthouse --home tmp/demo --since 2026-12-07 --until 2026-12-20"
+```
+
+![Two groups of Codex in the lighthouse project](docs/walkthrough/13-narrow.svg)
+
+*`groups` for one agent and one project, in a terminal 132 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** two groups: `pytest` in 3 sessions and `git push` in 1.
+
+**Broken:** `make lint` shows up. It never runs in Codex here.
+
+### 12. JSON for your own scripts
+
+Every command takes `--json`.
+
+```sh
+make run ARGS="groups --json --home tmp/demo --since 2026-12-07 --until 2026-12-20" | jq -c '.rows[] | [.id, .target, .sessions]'
+```
+
+![One short JSON line for each group](docs/walkthrough/14-json.svg)
+
+*`groups --json` through jq, in a terminal 100 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** 13 lines, and the first is `["f9109648","make lint",9]`. The ids are the same as on the page.
+
+**Broken:** jq says that it cannot parse the input.
+

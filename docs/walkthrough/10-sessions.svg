@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="812" height="478" viewBox="0 0 812 478" font-family="ui-monospace, Menlo, monospace" font-size="13">
+<title>make run ARGS=&quot;sessions --home tmp/demo --since 2026-12-07 --until 2026-12-20&quot;</title>
+<rect width="100%" height="100%" rx="8" fill="#140a1f"/>
+<text x="16.0" y="27" textLength="265.2" xml:space="preserve" fill="#e6dff0">sessions, 2026-12-07 to 2026-12-20</text>
+<text x="16.0" y="45" textLength="624.0" xml:space="preserve" fill="#e6dff0">agent    session  parent   project     start             end               calls</text>
+<text x="16.0" y="63" textLength="624.0" xml:space="preserve" fill="#e6dff0">codex    x20mast  -        lighthouse  2026-12-19 14:00  2026-12-19 14:06      3</text>
+<text x="16.0" y="81" textLength="624.0" xml:space="preserve" fill="#e6dff0">claude   oven     c90bake  bakery      2026-12-18 09:25  2026-12-18 09:45      1</text>
+<text x="16.0" y="99" textLength="624.0" xml:space="preserve" fill="#e6dff0">claude   dough    c90bake  bakery      2026-12-18 09:25  2026-12-18 09:45      1</text>
+<text x="16.0" y="117" textLength="624.0" xml:space="preserve" fill="#e6dff0">claude   c90bake  -        bakery      2026-12-18 09:00  2026-12-18 09:25      3</text>
+<text x="16.0" y="135" textLength="624.0" xml:space="preserve" fill="#e6dff0">claude   c80bake  -        bakery      2026-12-17 09:00  2026-12-17 09:01      5</text>
+<text x="16.0" y="153" textLength="624.0" xml:space="preserve" fill="#e6dff0">claude   d10lamp  -        lighthouse  2026-12-16 13:00  2026-12-16 13:00      3</text>
+<text x="16.0" y="171" textLength="624.0" xml:space="preserve" fill="#e6dff0">copilot  p20ship  -        bakery      2026-12-16 10:00  2026-12-16 10:40      3</text>
+<text x="16.0" y="189" textLength="624.0" xml:space="preserve" fill="#e6dff0">claude   c70bake  -        bakery      2026-12-16 09:00  2026-12-16 09:11      6</text>
+<text x="16.0" y="207" textLength="624.0" xml:space="preserve" fill="#e6dff0">claude   c60bake  -        bakery      2026-12-15 09:00  2026-12-15 09:00      3</text>
+<text x="16.0" y="225" textLength="624.0" xml:space="preserve" fill="#e6dff0">claude   c50bake  -        bakery      2026-12-14 09:00  2026-12-14 09:15      5</text>
+<text x="16.0" y="243" textLength="624.0" xml:space="preserve" fill="#e6dff0">codex    x10mast  -        lighthouse  2026-12-13 14:00  2026-12-13 14:06      3</text>
+<text x="16.0" y="261" textLength="624.0" xml:space="preserve" fill="#e6dff0">copilot  p10ship  -        bakery      2026-12-12 10:00  2026-12-12 10:40      3</text>
+<text x="16.0" y="279" textLength="624.0" xml:space="preserve" fill="#e6dff0">claude   c40bake  -        bakery      2026-12-11 09:00  2026-12-11 09:01      4</text>
+<text x="16.0" y="297" textLength="624.0" xml:space="preserve" fill="#e6dff0">codex    x00mast  -        lighthouse  2026-12-10 14:00  2026-12-10 14:06      3</text>
+<text x="16.0" y="315" textLength="624.0" xml:space="preserve" fill="#e6dff0">claude   c30bake  -        bakery      2026-12-10 09:00  2026-12-10 09:01      6</text>
+<text x="16.0" y="333" textLength="624.0" xml:space="preserve" fill="#e6dff0">claude   d00lamp  -        lighthouse  2026-12-09 13:00  2026-12-09 13:00      3</text>
+<text x="16.0" y="351" textLength="624.0" xml:space="preserve" fill="#e6dff0">claude   c20bake  -        bakery      2026-12-09 09:00  2026-12-09 09:18     12</text>
+<text x="16.0" y="369" textLength="624.0" xml:space="preserve" fill="#e6dff0">copilot  p00ship  -        bakery      2026-12-08 10:00  2026-12-08 10:40      3</text>
+<text x="16.0" y="387" textLength="624.0" xml:space="preserve" fill="#e6dff0">claude   c10bake  -        bakery      2026-12-08 09:00  2026-12-08 09:01      5</text>
+<text x="16.0" y="405" textLength="624.0" xml:space="preserve" fill="#e6dff0">claude   c00bake  -        bakery      2026-12-07 09:00  2026-12-07 09:00      2</text>
+<text x="16.0" y="423" textLength="624.0" xml:space="preserve" fill="#e6dff0">total                                                                         77</text>
+<text x="16.0" y="441" textLength="218.4" xml:space="preserve" fill="#e6dff0">1 records could not be read:</text>
+<text x="16.0" y="459" textLength="522.6" xml:space="preserve" fill="#e6dff0">  .claude/projects/-work-lighthouse/d10lamp.jsonl:8 JSONDecodeError</text>
+</svg>
