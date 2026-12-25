@@ -2,7 +2,7 @@
 
 ## What it is
 
-`friction` reads the session files that Claude Code, Copilot and Codex keep on your Mac and shows where work goes wrong: what fails again and again, what is refused, what the agents wait for, and what you had to correct. It is for one person who runs many agents and wants to know what to fix first. It counts by fixed rules and uses no model. The counts are checked against ccusage and `jq`, and the groups against published answer keys, where they score a modest 6 of 16.
+`friction` reads the session files that Claude Code, Copilot and Codex keep on your Mac and shows where work goes wrong: what fails again and again, what is refused, what the agents wait for, and what you had to correct. It is for one person who runs many agents and wants to know what to fix first. It counts by fixed rules and uses no model. Tokens are checked against ccusage, the raw marks of failed calls against `jq`, and the groups against published answer keys, where they score a modest 6 of 16. The rest is checked against our own written rules.
 
 ## How it is built
 
@@ -27,7 +27,7 @@ make setup                                              # under a second, says w
 make demo                                               # under a second, writes made-up sessions to tmp/demo
 ```
 
-There is nothing to build. `make demo` ends with `20 made-up session files are in tmp/demo`. They tell of two invented projects, a bakery shop and a lighthouse log.
+There is nothing to build. `make setup` ends with an error if `jq` or `ccusage` is missing; you can still go on without them. `make demo` ends with `20 made-up session files are in tmp/demo`. They tell of two invented projects, a bakery shop and a lighthouse log.
 
 ## Feature tour
 
@@ -98,13 +98,13 @@ make run ARGS="compare --home tmp/demo --before 2026-12-07..2026-12-13 --after 2
 
 *`compare` of the first week with the second, in a terminal 110 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
 
-**Right:** `make lint` falls from 80.00 to 12.50 and stands first. The two lines on top say 10 and 8 main sessions.
+**Right:** `make lint` falls from 80.00 to 12.50 and stands first. The two lines on top say 10 and 8 main sessions. The one failure that is left in the second week is planted.
 
 **Broken:** `make lint` is not first, or `change` is not `after` minus `before`.
 
 ### 5. Stuck in a row
 
-A streak is three or more failures of one tool in one session with no success of that tool between.
+A streak is three or more failures of one tool in one session with no success of that tool between. The tool is `Bash` or `Edit`, not the command, and the streak is listed under its first failed command.
 
 ```sh
 make run ARGS="groups --signal streak --home tmp/demo --since 2026-12-07 --until 2026-12-20"
@@ -178,7 +178,7 @@ make run ARGS="sessions --home tmp/demo --since 2026-12-07 --until 2026-12-20"
 
 *`sessions`, in the time zone UTC, in a terminal 100 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
 
-**Right:** 20 rows. `oven` and `dough` have `c90bake` as parent. The clock times follow your time zone, so they can differ from the picture by whole hours.
+**Right:** 20 rows. `oven` and `dough` have `c90bake` as parent. The clock times follow your time zone, so they can differ from the picture by some hours. Far from Europe and America the days in other steps can shift too.
 
 **Broken:** an agent is missing, or a subagent has no parent.
 
@@ -237,37 +237,39 @@ make run ARGS="groups --json --home tmp/demo --since 2026-12-07 --until 2026-12-
 
 ### 13. Secrets stay out
 
-One made-up `curl` command holds a token and a password. Only `show --text` may print text of a session.
+One made-up `curl` command holds a token and a password. Only `show --text` may print text of a session. The first line proves that the secret is in the session file.
 
 ```sh
+grep -c made-up- tmp/demo/.claude/projects/-work-bakery/c40bake.jsonl
 make run ARGS="show a0d32ee8 --home tmp/demo --since 2026-12-07 --until 2026-12-20"
 make run ARGS="report --json --home tmp/demo --since 2026-12-07 --until 2026-12-20" | grep -c made-up-
 ```
 
-![Two places without text, then the number 0](docs/walkthrough/15-secret.svg)
+![The number 1, two places without text, then the number 0](docs/walkthrough/15-secret.svg)
 
-*Both commands, in a terminal 110 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+*The three commands, in a terminal 110 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
 
-**Right:** the two places without any text, and then `0`: neither the token nor the password is in the report.
+**Right:** `1`, then the two places without any text, and then `0`: neither the token nor the password is in the report.
 
-**Broken:** any number above 0.
+**Broken:** the last number is above 0.
 
 ### 14. Nothing can leave or be written
 
-`make run` starts the program inside a sandbox of macOS. Here two other programs try to break out of the same sandbox.
+`make run` starts the program inside a sandbox of macOS. Here two other programs try to break out of the same sandbox. The last command is the control: the same `curl` without the sandbox.
 
 ```sh
 sandbox-exec -f friction.sb touch tmp/leak
 sandbox-exec -f friction.sb curl -sS https://example.com
+curl -sS -o tmp/page -w '%{http_code}\n' https://example.com
 ```
 
-![Both programs are refused](docs/walkthrough/16-sandbox.svg)
+![Two programs are refused in the sandbox, and the control gets 200](docs/walkthrough/16-sandbox.svg)
 
-*Both commands, in a terminal 90 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+*The three commands, in a terminal 90 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
 
-**Right:** `Operation not permitted`, and then `Could not resolve host`.
+**Right:** `Operation not permitted`, then `Could not resolve host`, and then `200` for the control.
 
-**Broken:** the file `tmp/leak` exists, or a web page appears.
+**Broken:** the file `tmp/leak` exists, or a web page appears. If the control fails too, you are offline and the second line proves nothing.
 
 ### 15. The checks
 
@@ -293,13 +295,13 @@ Run this in a shell of your own, not through an agent:
 make run ARGS="report"
 ```
 
-It reads `~/.claude/projects`, `~/.copilot/session-state` and `~/.codex/sessions` for the last 14 days. It took 37 seconds on two busy weeks. It writes nothing, so there is nothing to undo. The page shows real names of projects, commands and files, so look before you share it.
+It reads `~/.claude/projects`, `~/.copilot/session-state`, `~/.codex/sessions` and `~/.codex/archived_sessions` for the last 14 days. It took 25 to 37 seconds on two busy weeks. It writes nothing, so there is nothing to undo. The page shows real names of projects, commands and files, so look before you share it.
 
-Then take an id from the top of the page and open it with `show ID --text`. This prints text of your sessions to the terminal. If an agent runs it for you, its model sees that text. After you fix something, use `compare` with a week before and a week after.
+Then open the evidence of the top group. The last line of the page is the full command for it, `make run ARGS='show ... --text ...'`; put in another id for another group. This prints text of your sessions to the terminal. If an agent runs it for you, its model sees that text. After you fix something, use `compare` with a week before and a week after.
 
 `make check-live` compares the counts on your sessions with ccusage and `jq`. It prints only the names of the comparisons and equal or not, and takes 10 to 13 minutes.
 
-It has run on the sessions of this one Mac only, and only for counts. It has never been tried on another person's sessions, on Linux or Windows, or on months of sessions at once. Nobody has yet read the groups of real sessions and said whether they help.
+`friction` has run on the sessions of this one Mac only, and only for counts. It has never been tried on another person's sessions, on Linux or Windows, or on months of sessions at once. Nobody has yet read the groups of real sessions and said whether they help.
 
 ## What is not there
 
@@ -308,7 +310,7 @@ It has run on the sessions of this one Mac only, and only for counts. It has nev
 - **Corrections and stops are upper bounds.** Another program or agent can cause them. The words it looks for are English only.
 - **Masked failures can be false alarms.** How often is not measured.
 - **Tokens of a group are an estimate.** The tokens of an answer are split equally over its calls. The totals by day are exact.
-- **Codex marks only its commands.** Its other calls count as `unmarked`. Copilot does not say which call was refused.
+- **Codex marks its commands and failed scripts only.** Its other calls count as `unmarked`. Copilot does not say which call was refused.
 - **Some sleeps are missed.** A sleep inside a script of Claude Code's `REPL` tool is not seen.
 - **There is no screen to click through, and no colour.** It prints plain text.
 
@@ -318,6 +320,6 @@ Only you can judge whether the top groups are worth fixing, whether the correcti
 
 Run `make test`. The checks are in `tests/`, and `holdout/` has 37 more, written by someone who did not build the features; `make holdout` runs those.
 
-Read `.github/adrs/001-friction-miner/adrs/ADR-001-read-judge-print.md` first. It has the exact rule for each count. If a number is off, start with `show ID`, open the file at the line it names, and compare it with the rule in `src/friction/rules.py`. If a session is missing or read wrongly, look at the reader of that agent in `src/friction/read/`.
+Read `.github/adrs/001-friction-miner/adrs/ADR-001-read-judge-print.md` first. It has the exact rule for each count. If a number is off, start with `make run ARGS="show ID"`, open the file at the line it names, and compare it with the rule in `src/friction/rules.py`. If a session is missing or read wrongly, look at the reader of that agent in `src/friction/read/`.
 
-The pictures come from `docs/walkthrough/render.py`. After a change, `make demo` and `python3 docs/walkthrough/render.py` make them again.
+All pictures but the diagram come from `docs/walkthrough/render.py`. After a change, `make demo` and `python3 docs/walkthrough/render.py` make them again.
