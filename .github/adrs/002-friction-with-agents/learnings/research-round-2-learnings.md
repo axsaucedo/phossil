@@ -7,3 +7,5 @@
 - 2026-12-25. ph already finds sessions by title and by what was typed, and resumes them (`ph find`, `ph open`). A pane program is only worth it for tool output and helper sessions.
 - 2026-12-25. Version 1 reads all files anew for each command: a minute on 5.5 GB. It can count for a report, but it cannot be under a viewer.
 - 2026-12-25. My own archive writes Codex records more simply than Codex does, so it says nothing about how a tool counts failures of Codex. Set 5 does.
+- 2026-12-25. The shortener of round 1 left out what a person types while the agent works, since Claude Code stores that as an attachment. The agents still scored 16 of 16, because the next answers told enough. A fresh agent that ran the skill noticed the hole. The skill's shortener has them now. The one kept in `research/bench` stays as it was, as the record.
+- 2026-12-25. An interrupt sent to a script in the background is ignored by the shell. Test Ctrl-C in a real terminal line.
