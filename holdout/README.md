@@ -18,6 +18,8 @@ Source of truth: an outside key, written by other model sessions before any tool
 | `cwd` in the records | `/work/tallyhook` | `/work/kilnlog` |
 | Dates | 2026-10-06 to 2026-11-13 | 2026-10-06 to 2026-11-13 |
 
+`keys/blind5` is our own, written on 2026-12-25 for the second round by a worker that knew neither the tools nor the instruction under test. Its project is mossgate, Python, a made-up tool shed: 15 sessions and 2 subagents, 8 of Claude Code, 4 of Codex and 3 of Copilot, `home/` instead of `sessions/`, dates 2026-11-23 to 2026-12-18, again 8 problems and 4 decoys. `make_sessions.py` writes it anew from the stories. Source of truth: our own key, written before any run. A grader who checked it against the files found every planted problem and decoy as described.
+
 ## How points are given
 
 Each planted problem gets 0, 1 or 2. These two keys have no rubric section of their own: "Found means" and "Fix means" are in `answer-key.md`, and how they were applied is at the top of `scores.md`. Read both before scoring.

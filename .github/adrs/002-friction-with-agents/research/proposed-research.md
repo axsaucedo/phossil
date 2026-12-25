@@ -1,6 +1,6 @@
 # Proposed research: run the tools that exist, then decide what to build
 
-Proposed on 2026-12-25, second version. The first one mostly planned to read about tools. This one runs them. **I downloaded and ran nothing yet, and start nothing before you approve.**
+Proposed on 2026-12-25, second version. The first one mostly planned to read about tools. This one runs them. **Approved by the owner on 2026-12-25 as written, the full version.**
 
 **The question:** which existing tool, if any, finds what goes wrong in agent sessions and what to change? Does any of them beat one fresh agent with a one-page instruction? And what can only ph see?
 

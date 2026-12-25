@@ -1,0 +1,13 @@
+(version 1)
+(allow default)
+(deny file-write*)
+(allow file-write* (subpath "tmp/trials") (subpath "/dev"))
+; The whole home folder is closed, but for the trials and the interpreters.
+(deny file-read-data (subpath "~"))
+(allow file-read-data (subpath "tmp/trials") (subpath "~/.pyenv/versions") (subpath "~/.local/share/uv/python") (subpath "~/.pixi") (literal "~/.cargo/bin/uv") (literal "~/.local/bin/ccusage") (subpath "~/.local/lib/node_modules"))
+(deny process-exec (literal "~/.local/bin/claude"))
+; Loopback only.
+(deny network*)
+(allow network* (local ip "localhost:*"))
+(allow network-outbound (remote ip "localhost:*"))
+(allow network* (local unix-socket (subpath "tmp/trials")) (remote unix-socket (subpath "tmp/trials")))

@@ -1,0 +1,6 @@
+Subject: Loan record overdue: {tool}
+
+Dear {member},
+
+the return deadline of the loan record for item {tool} has been exceeded (reference date {since}).
+Please initiate the return process.
