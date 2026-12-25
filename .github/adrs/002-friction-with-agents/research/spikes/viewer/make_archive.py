@@ -20,6 +20,7 @@ POOL = pool(1_500_000)
 def text(mean):
     n = min(int(R.lognormvariate(math.log(mean) - 0.72, 1.2)), 400_000); a = R.randrange(len(POOL) - n - 1); return f"run {R.getrandbits(48):012x}\n" + POOL[a:a + n]
 uid = lambda: str(uuid.UUID(int=R.getrandbits(128), version=4))
+ms = lambda t: int(t.replace(tzinfo=dt.timezone.utc).timestamp() * 1000)
 iso = lambda t: t.strftime("%Y-%m-%dT%H:%M:%S.") + f"{t.microsecond // 1000:03}Z"
 fill = lambda s: s.replace("{p}", R.choice(PARTS))
 def steps(calls, start, mean, helper=False):
@@ -32,10 +33,11 @@ def steps(calls, start, mean, helper=False):
             t += dt.timedelta(seconds=R.expovariate(1 / 240)); yield "user", t, fill(R.choice(MORE)), None
         kind = R.choices(["Bash", "Read", "Edit", "Grep"], [50, 25, 15, 10])[0]
         path = f"src/{R.choice(WORDS)}/{R.choice(WORDS)}.py"
-        arg = {"Bash": {"command": R.choice(["make test", "git status --short", "python3 -m unittest " + R.choice(WORDS), "grep -rn " + R.choice(WORDS) + " src", "git diff --stat"])}, "Read": {"file_path": path}, "Edit": {"file_path": path, "old_string": R.choice(WORDS), "new_string": R.choice(WORDS)}, "Grep": {"pattern": R.choice(WORDS), "path": "src"}}[kind]
-        bad = R.random() < 0.06; t += dt.timedelta(seconds=R.expovariate(1 / 6))
+        arg = {"Bash": {"command": R.choice(["make test", "git status --short", "python3 -m unittest " + R.choice(WORDS), "grep -rn " + R.choice(WORDS) + " src", "git diff --stat"] + ["sleep 90 && tail -5 var/build.log"] * (R.random() < 0.15))}, "Read": {"file_path": path}, "Edit": {"file_path": path, "old_string": R.choice(WORDS), "new_string": R.choice(WORDS)}, "Grep": {"pattern": R.choice(WORDS), "path": "src"}}[kind]
+        bad = R.random() < 0.06; began = t; t += dt.timedelta(seconds=R.expovariate(1 / 6) + 90 * ("sleep" in arg.get("command", "")))
         body = ("Exit code 1\n" + R.choice(["FAILED: 2 tests", "No such file or directory", "ModuleNotFoundError: No module named 'pytest'"]) + "\n" if bad else "") + text(mean)
-        yield "call", t, (kind, arg, body), bad
+        no = not helper and R.random() < 0.004   # the person says no
+        yield "call", t, (kind, arg, "The user doesn't want to proceed with this tool use. The tool use was rejected." if no else body, began, no), bad or no
     yield "say", t + dt.timedelta(seconds=4), R.choice(SAY), None
 def write(path, records):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -53,8 +55,8 @@ def claude(cwd, sid, st, agent=None):
         elif kind == "say": yield rec("assistant", {"role": "assistant", "id": "msg_" + uid()[:12], "model": "claude-opus-4-5", "content": [{"type": "text", "text": x}], "usage": use})
         else:
             i = "toolu_" + uid().replace("-", "")[:20]
-            yield rec("assistant", {"role": "assistant", "id": "msg_" + uid()[:12], "model": "claude-opus-4-5", "content": [{"type": "tool_use", "id": i, "name": x[0], "input": x[1]}], "usage": use, "stop_reason": "tool_use"})
-            yield rec("user", {"role": "user", "content": [{"type": "tool_result", "tool_use_id": i, "content": x[2], "is_error": bad}]}, toolUseResult={"stdout": x[2], "stderr": ""})
+            end, t = t, x[3]; yield rec("assistant", {"role": "assistant", "id": "msg_" + uid()[:12], "model": "claude-opus-4-5", "content": [{"type": "tool_use", "id": i, "name": x[0], "input": x[1]}], "usage": use, "stop_reason": "tool_use"})
+            t = end; yield rec("user", {"role": "user", "content": [{"type": "tool_result", "tool_use_id": i, "content": x[2], "is_error": bad}]}, toolUseResult={"stdout": x[2], "stderr": ""}, **({"toolDenialKind": "user-rejected"} if x[4] else {}))
 def codex(cwd, sid, st):
     first = True; tot = 0
     for kind, t, x, bad in st:
@@ -65,7 +67,7 @@ def codex(cwd, sid, st):
         else:
             i = "call_" + uid().replace("-", "")[:20]; cmd = x[1].get("command") or "sed -n '1,200p' " + x[1].get("file_path", x[1].get("path", "src")); code = int(bad)
             yield e("response_item", {"type": "function_call", "call_id": i, "name": "exec_command", "status": "completed", "arguments": json.dumps({"cmd": cmd, "workdir": cwd})})
-            yield e("event_msg", {"type": "item_completed", "item": {"type": "CommandExecution", "id": i, "command": ["bash", "-lc", cmd], "status": "failed" if bad else "completed", "exit_code": code, "aggregated_output": x[2]}})
+            yield e("event_msg", {"type": "item_completed", "started_at_ms": ms(x[3]), "completed_at_ms": ms(t), "item": {"type": "CommandExecution", "id": i, "command": ["bash", "-lc", cmd], "cwd": cwd, "status": "declined" if x[4] else "failed" if bad else "completed", "exit_code": code, "aggregated_output": "rejected by user" if x[4] else x[2]}})
             yield e("response_item", {"type": "function_call_output", "call_id": i, "output": f"Process exited with code {code}\nOutput:\n{x[2]}"})
             o = R.randint(40, 700); tot += o; u = {"input_tokens": 15000, "cached_input_tokens": 14000, "output_tokens": o, "reasoning_output_tokens": 0, "total_tokens": 15000 + o}; yield e("event_msg", {"type": "token_count", "info": {"total_token_usage": {**u, "output_tokens": tot}, "last_token_usage": u}})
 def copilot(cwd, sid, st):
@@ -90,7 +92,9 @@ for i in range(n):
     calls = 3805 if i == 0 and scale >= 1 else min(3000, max(2, int(R.lognormvariate(math.log(14), 1.9))))
     agent = "claude" if i == 0 else R.choices(["claude", "codex", "copilot"], [64, 25, 11])[0]
     corp = i % 8 == 3; cwd = "/work/corp/" + R.choice(PRIVATE) if corp else "/work/own/" + R.choices(PROJECTS, [1 / (k + 1) for k in range(16)])[0]
-    start = END - dt.timedelta(days=R.random() * 14); sid = uid(); word = "zqprivate" if corp else "heliotrope" if i in (5, 6, 14) else ""
+    start = END - dt.timedelta(days=R.random() * 14)
+    if R.random() < 0.9: start = start.replace(hour=min(23, max(7, int(R.gauss(14, 4)))))   # nights are quiet
+    start = min(start, END - dt.timedelta(hours=1)); sid = uid(); word = "zqprivate" if corp else "heliotrope" if i in (5, 6, 14) else ""
     st = lambda c=calls, s=start, m=(26000 if agent == "claude" else 60000 if agent == "codex" else 7500): steps(c, s, m)
     if agent == "claude": write(f"{home}/.claude/projects/{cwd.replace('/', '-')}/{sid}.jsonl", claude(cwd, sid, plant(st(), word))); mains.append((cwd, sid, start))
     elif agent == "codex": write(f"{home}/.codex/sessions/{start:%Y/%m/%d}/rollout-{start:%Y-%m-%dT%H-%M-%S}-{sid}.jsonl", codex(cwd, sid, plant(st(), word)))
