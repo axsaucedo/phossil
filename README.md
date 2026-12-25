@@ -8,13 +8,15 @@ make sessions     # the viewer, in this terminal
 make install      # puts it into ~/.local/bin, so that "sessions" is enough
 ```
 
-The first time it reads everything, the newest sessions first. They are there after a few seconds, and you can work while the rest is read. After that it only reads what is new.
+![A search over made-up sessions](docs/pictures/search.png)
+
+The first time it reads everything, the newest sessions first. They are there after a few seconds, and you can work while the rest is read: 5 to 15 minutes for tens of GB of sessions. After that it only reads what is new.
 
 ## The viewer
 
 | Key | What it does |
 |---|---|
-| any words | sessions that have all of them, while you type. `"two words"` have to stand together |
+| any words | sessions that have all of them, while you type: in what was said, run, written into files and printed. `"two words"` have to stand together |
 | `p:shop a:codex d:7` | only this project, this agent, the last 7 days. Also `is:starred`, `is:live`, `is:failed`, `is:helper`, `is:all` |
 | enter | reads the session, at the place that was found |
 | `n` `p`, `f` `F`, `/` | in a session: your next message, the next failure, find |
