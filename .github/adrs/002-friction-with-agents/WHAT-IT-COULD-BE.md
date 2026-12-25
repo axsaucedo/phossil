@@ -1,5 +1,7 @@
 # What it could be
 
+> **Superseded on 2026-12-25, never approved.** The owner chose a session viewer instead, with the friction analysis as a simple skill. See [the second round](research/proposed-research-round-2.md).
+
 One page, 2026-12-25. The decisions behind it are in [adrs/proposed-adrs.md](adrs/proposed-adrs.md).
 
 ## In five sentences
