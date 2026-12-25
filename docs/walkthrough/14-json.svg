@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="812" height="262" viewBox="0 0 812 262" font-family="ui-monospace, Menlo, monospace" font-size="13">
+<title>make run ARGS=&quot;groups --json --home tmp/demo --since 2026-12-07 --until 2026-12-20&quot; | jq -c &#x27;.rows[] | [.id, .target, .sessions]&#x27;</title>
+<rect width="100%" height="100%" rx="8" fill="#140a1f"/>
+<text x="16.0" y="27" textLength="7.8" xml:space="preserve" fill="#e6dff0">[</text>
+<text x="23.8" y="27" textLength="78.0" xml:space="preserve" fill="#7fdb9a">&quot;f9109648&quot;</text>
+<text x="101.8" y="27" textLength="7.8" xml:space="preserve" fill="#e6dff0">,</text>
+<text x="109.6" y="27" textLength="85.8" xml:space="preserve" fill="#7fdb9a">&quot;make lint&quot;</text>
+<text x="195.4" y="27" textLength="23.4" xml:space="preserve" fill="#e6dff0">,9]</text>
+<text x="16.0" y="45" textLength="7.8" xml:space="preserve" fill="#e6dff0">[</text>
+<text x="23.8" y="45" textLength="78.0" xml:space="preserve" fill="#7fdb9a">&quot;e4ae8d8a&quot;</text>
+<text x="101.8" y="45" textLength="7.8" xml:space="preserve" fill="#e6dff0">,</text>
+<text x="109.6" y="45" textLength="62.4" xml:space="preserve" fill="#7fdb9a">&quot;pytest&quot;</text>
+<text x="172.0" y="45" textLength="23.4" xml:space="preserve" fill="#e6dff0">,5]</text>
+<text x="16.0" y="63" textLength="7.8" xml:space="preserve" fill="#e6dff0">[</text>
+<text x="23.8" y="63" textLength="78.0" xml:space="preserve" fill="#7fdb9a">&quot;2bf878b3&quot;</text>
+<text x="101.8" y="63" textLength="7.8" xml:space="preserve" fill="#e6dff0">,</text>
+<text x="109.6" y="63" textLength="54.6" xml:space="preserve" fill="#7fdb9a">&quot;sleep&quot;</text>
+<text x="164.2" y="63" textLength="23.4" xml:space="preserve" fill="#e6dff0">,4]</text>
+<text x="16.0" y="81" textLength="7.8" xml:space="preserve" fill="#e6dff0">[</text>
+<text x="23.8" y="81" textLength="78.0" xml:space="preserve" fill="#7fdb9a">&quot;b5c0db07&quot;</text>
+<text x="101.8" y="81" textLength="7.8" xml:space="preserve" fill="#e6dff0">,</text>
+<text x="109.6" y="81" textLength="54.6" xml:space="preserve" fill="#7fdb9a">&quot;owner&quot;</text>
+<text x="164.2" y="81" textLength="23.4" xml:space="preserve" fill="#e6dff0">,4]</text>
+<text x="16.0" y="99" textLength="7.8" xml:space="preserve" fill="#e6dff0">[</text>
+<text x="23.8" y="99" textLength="78.0" xml:space="preserve" fill="#7fdb9a">&quot;d8e868ed&quot;</text>
+<text x="101.8" y="99" textLength="7.8" xml:space="preserve" fill="#e6dff0">,</text>
+<text x="109.6" y="99" textLength="78.0" xml:space="preserve" fill="#7fdb9a">&quot;npm test&quot;</text>
+<text x="187.6" y="99" textLength="23.4" xml:space="preserve" fill="#e6dff0">,3]</text>
+<text x="16.0" y="117" textLength="7.8" xml:space="preserve" fill="#e6dff0">[</text>
+<text x="23.8" y="117" textLength="78.0" xml:space="preserve" fill="#7fdb9a">&quot;d3e45d46&quot;</text>
+<text x="101.8" y="117" textLength="7.8" xml:space="preserve" fill="#e6dff0">,</text>
+<text x="109.6" y="117" textLength="187.2" xml:space="preserve" fill="#7fdb9a">&quot;bakery/src/checkout.js&quot;</text>
+<text x="296.8" y="117" textLength="23.4" xml:space="preserve" fill="#e6dff0">,3]</text>
+<text x="16.0" y="135" textLength="7.8" xml:space="preserve" fill="#e6dff0">[</text>
+<text x="23.8" y="135" textLength="78.0" xml:space="preserve" fill="#7fdb9a">&quot;5c27d85b&quot;</text>
+<text x="101.8" y="135" textLength="7.8" xml:space="preserve" fill="#e6dff0">,</text>
+<text x="109.6" y="135" textLength="78.0" xml:space="preserve" fill="#7fdb9a">&quot;git push&quot;</text>
+<text x="187.6" y="135" textLength="23.4" xml:space="preserve" fill="#e6dff0">,3]</text>
+<text x="16.0" y="153" textLength="7.8" xml:space="preserve" fill="#e6dff0">[</text>
+<text x="23.8" y="153" textLength="78.0" xml:space="preserve" fill="#7fdb9a">&quot;65fcd4b4&quot;</text>
+<text x="101.8" y="153" textLength="7.8" xml:space="preserve" fill="#e6dff0">,</text>
+<text x="109.6" y="153" textLength="171.6" xml:space="preserve" fill="#7fdb9a">&quot;bakery/src/prices.js&quot;</text>
+<text x="281.2" y="153" textLength="23.4" xml:space="preserve" fill="#e6dff0">,2]</text>
+<text x="16.0" y="171" textLength="7.8" xml:space="preserve" fill="#e6dff0">[</text>
+<text x="23.8" y="171" textLength="78.0" xml:space="preserve" fill="#7fdb9a">&quot;a0d32ee8&quot;</text>
+<text x="101.8" y="171" textLength="7.8" xml:space="preserve" fill="#e6dff0">,</text>
+<text x="109.6" y="171" textLength="46.8" xml:space="preserve" fill="#7fdb9a">&quot;curl&quot;</text>
+<text x="156.4" y="171" textLength="23.4" xml:space="preserve" fill="#e6dff0">,2]</text>
+<text x="16.0" y="189" textLength="7.8" xml:space="preserve" fill="#e6dff0">[</text>
+<text x="23.8" y="189" textLength="78.0" xml:space="preserve" fill="#7fdb9a">&quot;88669df5&quot;</text>
+<text x="101.8" y="189" textLength="7.8" xml:space="preserve" fill="#e6dff0">,</text>
+<text x="109.6" y="189" textLength="62.4" xml:space="preserve" fill="#7fdb9a">&quot;gh run&quot;</text>
+<text x="172.0" y="189" textLength="23.4" xml:space="preserve" fill="#e6dff0">,2]</text>
+<text x="16.0" y="207" textLength="7.8" xml:space="preserve" fill="#e6dff0">[</text>
+<text x="23.8" y="207" textLength="78.0" xml:space="preserve" fill="#7fdb9a">&quot;a157b9de&quot;</text>
+<text x="101.8" y="207" textLength="7.8" xml:space="preserve" fill="#e6dff0">,</text>
+<text x="109.6" y="207" textLength="46.8" xml:space="preserve" fill="#7fdb9a">&quot;loop&quot;</text>
+<text x="156.4" y="207" textLength="23.4" xml:space="preserve" fill="#e6dff0">,2]</text>
+<text x="16.0" y="225" textLength="7.8" xml:space="preserve" fill="#e6dff0">[</text>
+<text x="23.8" y="225" textLength="78.0" xml:space="preserve" fill="#7fdb9a">&quot;9ecd1f2a&quot;</text>
+<text x="101.8" y="225" textLength="7.8" xml:space="preserve" fill="#e6dff0">,</text>
+<text x="109.6" y="225" textLength="124.8" xml:space="preserve" fill="#7fdb9a">&quot;docker compose&quot;</text>
+<text x="234.4" y="225" textLength="23.4" xml:space="preserve" fill="#e6dff0">,1]</text>
+<text x="16.0" y="243" textLength="7.8" xml:space="preserve" fill="#e6dff0">[</text>
+<text x="23.8" y="243" textLength="78.0" xml:space="preserve" fill="#7fdb9a">&quot;6bdc8ed0&quot;</text>
+<text x="101.8" y="243" textLength="7.8" xml:space="preserve" fill="#e6dff0">,</text>
+<text x="109.6" y="243" textLength="85.8" xml:space="preserve" fill="#7fdb9a">&quot;npm start&quot;</text>
+<text x="195.4" y="243" textLength="23.4" xml:space="preserve" fill="#e6dff0">,1]</text>
+</svg>

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="968" height="604" viewBox="0 0 968 604" font-family="ui-monospace, Menlo, monospace" font-size="13">
+<title>CLAUDE_CONFIG_DIR=$PWD/tmp/demo/.claude sandbox-exec -f friction.sb ccusage claude daily --offline --since 20261207 --until 20261220</title>
+<rect width="100%" height="100%" rx="8" fill="#140a1f"/>
+<text x="16.0" y="45" textLength="358.8" xml:space="preserve" fill="#e6dff0">╭────────────────────────────────────────────╮</text>
+<text x="16.0" y="63" textLength="358.8" xml:space="preserve" fill="#e6dff0">│                                            │</text>
+<text x="16.0" y="81" textLength="31.2" xml:space="preserve" fill="#e6dff0">│   </text>
+<text x="47.2" y="81" textLength="296.4" xml:space="preserve" fill="#7aa2ff">Claude Code Token Usage Report - Daily</text>
+<text x="343.6" y="81" textLength="31.2" xml:space="preserve" fill="#e6dff0">   │</text>
+<text x="16.0" y="99" textLength="358.8" xml:space="preserve" fill="#e6dff0">│                                            │</text>
+<text x="16.0" y="117" textLength="358.8" xml:space="preserve" fill="#e6dff0">╰────────────────────────────────────────────╯</text>
+<text x="16.0" y="153" textLength="889.2" xml:space="preserve" fill="#e6dff0">┌────────────┬───────────────┬───────────┬───────────┬───────────────┬─────────────┬───────────────┬─────────────┐</text>
+<text x="16.0" y="171" textLength="15.6" xml:space="preserve" fill="#e6dff0">│ </text>
+<text x="31.6" y="171" textLength="31.2" xml:space="preserve" fill="#7aa2ff">Date</text>
+<text x="62.8" y="171" textLength="70.2" xml:space="preserve" fill="#e6dff0">       │ </text>
+<text x="133.0" y="171" textLength="46.8" xml:space="preserve" fill="#7aa2ff">Models</text>
+<text x="179.8" y="171" textLength="109.2" xml:space="preserve" fill="#e6dff0">        │     </text>
+<text x="289.0" y="171" textLength="39.0" xml:space="preserve" fill="#7aa2ff">Input</text>
+<text x="328.0" y="171" textLength="46.8" xml:space="preserve" fill="#e6dff0"> │    </text>
+<text x="374.8" y="171" textLength="46.8" xml:space="preserve" fill="#7aa2ff">Output</text>
+<text x="421.6" y="171" textLength="31.2" xml:space="preserve" fill="#e6dff0"> │  </text>
+<text x="452.8" y="171" textLength="93.6" xml:space="preserve" fill="#7aa2ff">Cache Create</text>
+<text x="546.4" y="171" textLength="31.2" xml:space="preserve" fill="#e6dff0"> │  </text>
+<text x="577.6" y="171" textLength="78.0" xml:space="preserve" fill="#7aa2ff">Cache Read</text>
+<text x="655.6" y="171" textLength="31.2" xml:space="preserve" fill="#e6dff0"> │  </text>
+<text x="686.8" y="171" textLength="93.6" xml:space="preserve" fill="#7aa2ff">Total Tokens</text>
+<text x="780.4" y="171" textLength="31.2" xml:space="preserve" fill="#e6dff0"> │  </text>
+<text x="811.6" y="171" textLength="78.0" xml:space="preserve" fill="#7aa2ff">Cost (USD)</text>
+<text x="889.6" y="171" textLength="15.6" xml:space="preserve" fill="#e6dff0"> │</text>
+<text x="16.0" y="189" textLength="889.2" xml:space="preserve" fill="#e6dff0">├────────────┼───────────────┼───────────┼───────────┼───────────────┼─────────────┼───────────────┼─────────────┤</text>
+<text x="16.0" y="207" textLength="889.2" xml:space="preserve" fill="#e6dff0">│ 2026-12-07 │ - opus-4-5    │        80 │       520 │         1,800 │      42,000 │        44,400 │       $0.05 │</text>
+<text x="16.0" y="225" textLength="889.2" xml:space="preserve" fill="#e6dff0">├────────────┼───────────────┼───────────┼───────────┼───────────────┼─────────────┼───────────────┼─────────────┤</text>
+<text x="16.0" y="243" textLength="889.2" xml:space="preserve" fill="#e6dff0">│ 2026-12-08 │ - opus-4-5    │       200 │     1,300 │         4,500 │     105,000 │       111,000 │       $0.11 │</text>
+<text x="16.0" y="261" textLength="889.2" xml:space="preserve" fill="#e6dff0">├────────────┼───────────────┼───────────┼───────────┼───────────────┼─────────────┼───────────────┼─────────────┤</text>
+<text x="16.0" y="279" textLength="889.2" xml:space="preserve" fill="#e6dff0">│ 2026-12-09 │ - opus-4-5    │       600 │     3,900 │        13,500 │     315,000 │       333,000 │       $0.34 │</text>
+<text x="16.0" y="297" textLength="889.2" xml:space="preserve" fill="#e6dff0">├────────────┼───────────────┼───────────┼───────────┼───────────────┼─────────────┼───────────────┼─────────────┤</text>
+<text x="16.0" y="315" textLength="889.2" xml:space="preserve" fill="#e6dff0">│ 2026-12-10 │ - opus-4-5    │       240 │     1,560 │         5,400 │     126,000 │       133,200 │       $0.14 │</text>
+<text x="16.0" y="333" textLength="889.2" xml:space="preserve" fill="#e6dff0">├────────────┼───────────────┼───────────┼───────────┼───────────────┼─────────────┼───────────────┼─────────────┤</text>
+<text x="16.0" y="351" textLength="889.2" xml:space="preserve" fill="#e6dff0">│ 2026-12-11 │ - opus-4-5    │       160 │     1,040 │         3,600 │      84,000 │        88,800 │       $0.09 │</text>
+<text x="16.0" y="369" textLength="889.2" xml:space="preserve" fill="#e6dff0">├────────────┼───────────────┼───────────┼───────────┼───────────────┼─────────────┼───────────────┼─────────────┤</text>
+<text x="16.0" y="387" textLength="889.2" xml:space="preserve" fill="#e6dff0">│ 2026-12-14 │ - opus-4-5    │       200 │     1,300 │         4,500 │     105,000 │       111,000 │       $0.11 │</text>
+<text x="16.0" y="405" textLength="889.2" xml:space="preserve" fill="#e6dff0">├────────────┼───────────────┼───────────┼───────────┼───────────────┼─────────────┼───────────────┼─────────────┤</text>
+<text x="16.0" y="423" textLength="889.2" xml:space="preserve" fill="#e6dff0">│ 2026-12-15 │ - opus-4-5    │       120 │       780 │         2,700 │      63,000 │        66,600 │       $0.07 │</text>
+<text x="16.0" y="441" textLength="889.2" xml:space="preserve" fill="#e6dff0">├────────────┼───────────────┼───────────┼───────────┼───────────────┼─────────────┼───────────────┼─────────────┤</text>
+<text x="16.0" y="459" textLength="889.2" xml:space="preserve" fill="#e6dff0">│ 2026-12-16 │ - opus-4-5    │       360 │     2,340 │         8,100 │     189,000 │       199,800 │       $0.21 │</text>
+<text x="16.0" y="477" textLength="889.2" xml:space="preserve" fill="#e6dff0">├────────────┼───────────────┼───────────┼───────────┼───────────────┼─────────────┼───────────────┼─────────────┤</text>
+<text x="16.0" y="495" textLength="889.2" xml:space="preserve" fill="#e6dff0">│ 2026-12-17 │ - opus-4-5    │       200 │     1,300 │         4,500 │     105,000 │       111,000 │       $0.11 │</text>
+<text x="16.0" y="513" textLength="889.2" xml:space="preserve" fill="#e6dff0">├────────────┼───────────────┼───────────┼───────────┼───────────────┼─────────────┼───────────────┼─────────────┤</text>
+<text x="16.0" y="531" textLength="889.2" xml:space="preserve" fill="#e6dff0">│ 2026-12-18 │ - opus-4-5    │       200 │     1,300 │         4,500 │     105,000 │       111,000 │       $0.11 │</text>
+<text x="16.0" y="549" textLength="889.2" xml:space="preserve" fill="#e6dff0">├────────────┼───────────────┼───────────┼───────────┼───────────────┼─────────────┼───────────────┼─────────────┤</text>
+<text x="16.0" y="567" textLength="15.6" xml:space="preserve" fill="#e6dff0">│ </text>
+<text x="31.6" y="567" textLength="39.0" xml:space="preserve" fill="#f5c76b">Total</text>
+<text x="70.6" y="567" textLength="218.4" xml:space="preserve" fill="#e6dff0">      │               │     </text>
+<text x="289.0" y="567" textLength="39.0" xml:space="preserve" fill="#f5c76b">2,360</text>
+<text x="328.0" y="567" textLength="46.8" xml:space="preserve" fill="#e6dff0"> │    </text>
+<text x="374.8" y="567" textLength="46.8" xml:space="preserve" fill="#f5c76b">15,340</text>
+<text x="421.6" y="567" textLength="78.0" xml:space="preserve" fill="#e6dff0"> │        </text>
+<text x="499.6" y="567" textLength="46.8" xml:space="preserve" fill="#f5c76b">53,100</text>
+<text x="546.4" y="567" textLength="39.0" xml:space="preserve" fill="#e6dff0"> │   </text>
+<text x="585.4" y="567" textLength="70.2" xml:space="preserve" fill="#f5c76b">1,239,000</text>
+<text x="655.6" y="567" textLength="54.6" xml:space="preserve" fill="#e6dff0"> │     </text>
+<text x="710.2" y="567" textLength="70.2" xml:space="preserve" fill="#f5c76b">1,309,800</text>
+<text x="780.4" y="567" textLength="70.2" xml:space="preserve" fill="#e6dff0"> │       </text>
+<text x="850.6" y="567" textLength="39.0" xml:space="preserve" fill="#f5c76b">$1.35</text>
+<text x="889.6" y="567" textLength="15.6" xml:space="preserve" fill="#e6dff0"> │</text>
+<text x="16.0" y="585" textLength="889.2" xml:space="preserve" fill="#e6dff0">└────────────┴───────────────┴───────────┴───────────┴───────────────┴─────────────┴───────────────┴─────────────┘</text>
+</svg>

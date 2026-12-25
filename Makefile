@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help holdout setup run test check-live lint count
+.PHONY: help demo holdout setup run test check-live lint count
 
 # The real interpreter, not a shim: a shim such as pyenv's writes to /dev/null, which the sandbox refuses.
 PYTHON = $(shell python3 -c 'import sys; print(sys.executable)')
@@ -14,6 +14,9 @@ setup: ## say which needed programs are missing; installs nothing
 
 run: ## start friction without network or file writes, for example make run ARGS="calls --days 7"
 	@sandbox-exec -f friction.sb $(PYTHON) -B -m friction $(ARGS)
+
+demo: ## write two made-up weeks of sessions to tmp/demo, for WALKTHROUGH.md
+	@$(PYTHON) -B docs/walkthrough/demo.py
 
 test: ## run the checks on made-up and published sessions
 	@$(PYTHON) -B tests/run.py

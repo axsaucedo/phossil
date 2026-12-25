@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1062" height="784" viewBox="0 0 1062 784" font-family="ui-monospace, Menlo, monospace" font-size="13">
+<title>make run ARGS=&quot;report --home tmp/demo --since 2026-12-07 --until 2026-12-20&quot;</title>
+<rect width="100%" height="100%" rx="8" fill="#140a1f"/>
+<text x="16.0" y="27" textLength="249.6" xml:space="preserve" fill="#e6dff0">report, 2026-12-07 to 2026-12-20</text>
+<text x="16.0" y="45" textLength="499.2" xml:space="preserve" fill="#e6dff0">18 main sessions and 2 subagents: 77 calls, 21 failed, 6 refused</text>
+<text x="16.0" y="81" textLength="304.2" xml:space="preserve" fill="#e6dff0">What goes wrong, in most sessions first</text>
+<text x="16.0" y="99" textLength="803.4" xml:space="preserve" fill="#e6dff0">id        kind   target                  sessions  events  tokens  signals                       causes</text>
+<text x="16.0" y="117" textLength="842.4" xml:space="preserve" fill="#e6dff0">f9109648  shell  make lint                      9       9   2,240  failed 9                      not found 9</text>
+<text x="16.0" y="135" textLength="842.4" xml:space="preserve" fill="#e6dff0">e4ae8d8a  shell  pytest                         5       5   1,222  failed 5                      not found 5</text>
+<text x="16.0" y="153" textLength="865.8" xml:space="preserve" fill="#e6dff0">d8e868ed  shell  npm test                       3       6   1,300  failed 3, masked 2, streak 1  check failed 3</text>
+<text x="16.0" y="171" textLength="873.6" xml:space="preserve" fill="#e6dff0">d3e45d46  edit   bakery/src/checkout.js         3       3     780  failed 3                      edit mismatch 3</text>
+<text x="16.0" y="189" textLength="764.4" xml:space="preserve" fill="#e6dff0">5c27d85b  shell  git push                       3       3     753  refused 3                     -</text>
+<text x="16.0" y="207" textLength="764.4" xml:space="preserve" fill="#e6dff0">65fcd4b4  edit   bakery/src/prices.js           2       2     520  corrected 2                   -</text>
+<text x="16.0" y="225" textLength="826.8" xml:space="preserve" fill="#e6dff0">a0d32ee8  shell  curl                           2       2     520  failed 1, refused 1           network 1</text>
+<text x="16.0" y="243" textLength="764.4" xml:space="preserve" fill="#e6dff0">9ecd1f2a  shell  docker compose                 1       2     260  refused 1, corrected 1        -</text>
+<text x="16.0" y="261" textLength="764.4" xml:space="preserve" fill="#e6dff0">6bdc8ed0  shell  npm start                      1       2     260  stopped 1, corrected 1        -</text>
+<text x="16.0" y="297" textLength="335.4" xml:space="preserve" fill="#e6dff0">Failures, refusals, streaks and corrections</text>
+<text x="16.0" y="315" textLength="405.6" xml:space="preserve" fill="#e6dff0">  failed by project      21  bakery 15, lighthouse 6</text>
+<text x="16.0" y="333" textLength="429.0" xml:space="preserve" fill="#e6dff0">  failed by tool         21  Bash 13, Edit 3, command 3</text>
+<text x="16.0" y="351" textLength="452.4" xml:space="preserve" fill="#e6dff0">  refused by              6  owner 3, rule 2, classifier 1</text>
+<text x="16.0" y="369" textLength="304.2" xml:space="preserve" fill="#e6dff0">  streak                  1  npm test 1</text>
+<text x="16.0" y="387" textLength="304.2" xml:space="preserve" fill="#e6dff0">  masked                  2  npm test 2</text>
+<text x="16.0" y="405" textLength="639.6" xml:space="preserve" fill="#e6dff0">  corrected               4  bakery/src/prices.js 2, docker compose 1, npm start 1</text>
+<text x="16.0" y="423" textLength="312.0" xml:space="preserve" fill="#e6dff0">  stopped                 1  npm start 1</text>
+<text x="16.0" y="459" textLength="522.6" xml:space="preserve" fill="#e6dff0">Waiting in hours. Kinds overlap, and waiting for the owner is apart</text>
+<text x="16.0" y="477" textLength="421.2" xml:space="preserve" fill="#e6dff0">  claude       0.80  sleep 0.50, owner 0.42, loop 0.30</text>
+<text x="16.0" y="495" textLength="335.4" xml:space="preserve" fill="#e6dff0">  copilot      0.10  owner 1.05, sleep 0.10</text>
+<text x="16.0" y="531" textLength="46.8" xml:space="preserve" fill="#e6dff0">Tokens</text>
+<text x="16.0" y="549" textLength="366.6" xml:space="preserve" fill="#e6dff0">agent    input  output  cache_write  cache_read</text>
+<text x="16.0" y="567" textLength="366.6" xml:space="preserve" fill="#e6dff0">claude   2,360  15,340       53,100   1,239,000</text>
+<text x="16.0" y="585" textLength="366.6" xml:space="preserve" fill="#e6dff0">copilot  1,260   1,530            0      55,500</text>
+<text x="16.0" y="603" textLength="366.6" xml:space="preserve" fill="#e6dff0">codex    2,700   2,100            0      36,000</text>
+<text x="16.0" y="639" textLength="156.0" xml:space="preserve" fill="#e6dff0">What this can&#x27;t tell</text>
+<text x="16.0" y="657" textLength="616.2" xml:space="preserve" fill="#e6dff0">  tokens are output tokens, shared out among calls by our own rule: an estimate</text>
+<text x="16.0" y="675" textLength="647.4" xml:space="preserve" fill="#e6dff0">  stopped and corrected are upper bounds: a program or another agent can cause them</text>
+<text x="16.0" y="693" textLength="319.8" xml:space="preserve" fill="#e6dff0">  causes name the symptom, not the reason</text>
+<text x="16.0" y="711" textLength="998.4" xml:space="preserve" fill="#e6dff0">  not judged: 0 output tokens of no call, 8,395 output tokens of calls without a signal, 1 record that can&#x27;t be read, see --json</text>
+<text x="16.0" y="747" textLength="296.4" xml:space="preserve" fill="#e6dff0">Open the evidence of a group by its id</text>
+<text x="16.0" y="765" textLength="717.6" xml:space="preserve" fill="#e6dff0">  make run ARGS=&#x27;show f9109648 --text --since 2026-12-07 --until 2026-12-20 --home tmp/demo&#x27;</text>
+</svg>

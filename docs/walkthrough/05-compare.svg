@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="890" height="388" viewBox="0 0 890 388" font-family="ui-monospace, Menlo, monospace" font-size="13">
+<title>make run ARGS=&quot;compare --home tmp/demo --before 2026-12-07..2026-12-13 --after 2026-12-14..2026-12-20&quot;</title>
+<rect width="100%" height="100%" rx="8" fill="#140a1f"/>
+<text x="16.0" y="27" textLength="514.8" xml:space="preserve" fill="#e6dff0">compare, 2026-12-07 to 2026-12-13 against 2026-12-14 to 2026-12-20</text>
+<text x="16.0" y="45" textLength="327.6" xml:space="preserve" fill="#e6dff0">2026-12-07 to 2026-12-13: 10 main sessions</text>
+<text x="16.0" y="63" textLength="319.8" xml:space="preserve" fill="#e6dff0">2026-12-14 to 2026-12-20: 8 main sessions</text>
+<text x="16.0" y="81" textLength="639.6" xml:space="preserve" fill="#e6dff0">id        kind     target                  before  after  change  sessions  events</text>
+<text x="16.0" y="99" textLength="631.8" xml:space="preserve" fill="#e6dff0">f9109648  shell    make lint                80.00  12.50  -67.50  8 &gt; 1     8 &gt; 1</text>
+<text x="16.0" y="117" textLength="631.8" xml:space="preserve" fill="#e6dff0">d8e868ed  shell    npm test                 10.00  25.00  +15.00  1 &gt; 2     4 &gt; 2</text>
+<text x="16.0" y="135" textLength="631.8" xml:space="preserve" fill="#e6dff0">6bdc8ed0  shell    npm start                 0.00  12.50  +12.50  0 &gt; 1     0 &gt; 2</text>
+<text x="16.0" y="153" textLength="631.8" xml:space="preserve" fill="#e6dff0">9ecd1f2a  shell    docker compose           10.00   0.00  -10.00  1 &gt; 0     2 &gt; 0</text>
+<text x="16.0" y="171" textLength="631.8" xml:space="preserve" fill="#e6dff0">d3e45d46  edit     bakery/src/checkout.js   20.00  12.50   -7.50  2 &gt; 1     2 &gt; 1</text>
+<text x="16.0" y="189" textLength="631.8" xml:space="preserve" fill="#e6dff0">5c27d85b  shell    git push                 20.00  12.50   -7.50  2 &gt; 1     2 &gt; 1</text>
+<text x="16.0" y="207" textLength="631.8" xml:space="preserve" fill="#e6dff0">b5c0db07  waiting  owner                    20.00  25.00   +5.00  2 &gt; 2     2 &gt; 2</text>
+<text x="16.0" y="225" textLength="631.8" xml:space="preserve" fill="#e6dff0">e4ae8d8a  shell    pytest                   30.00  25.00   -5.00  3 &gt; 2     3 &gt; 2</text>
+<text x="16.0" y="243" textLength="631.8" xml:space="preserve" fill="#e6dff0">2bf878b3  waiting  sleep                    20.00  25.00   +5.00  2 &gt; 2     2 &gt; 3</text>
+<text x="16.0" y="261" textLength="631.8" xml:space="preserve" fill="#e6dff0">65fcd4b4  edit     bakery/src/prices.js     10.00  12.50   +2.50  1 &gt; 1     1 &gt; 1</text>
+<text x="16.0" y="279" textLength="631.8" xml:space="preserve" fill="#e6dff0">a0d32ee8  shell    curl                     10.00  12.50   +2.50  1 &gt; 1     1 &gt; 1</text>
+<text x="16.0" y="297" textLength="631.8" xml:space="preserve" fill="#e6dff0">88669df5  shell    gh run                   10.00  12.50   +2.50  1 &gt; 1     1 &gt; 1</text>
+<text x="16.0" y="315" textLength="631.8" xml:space="preserve" fill="#e6dff0">a157b9de  waiting  loop                     10.00  12.50   +2.50  1 &gt; 1     1 &gt; 1</text>
+<text x="16.0" y="333" textLength="577.2" xml:space="preserve" fill="#e6dff0">before, after and change are sessions with the group per 100 main sessions</text>
+<text x="16.0" y="351" textLength="218.4" xml:space="preserve" fill="#e6dff0">1 records could not be read:</text>
+<text x="16.0" y="369" textLength="522.6" xml:space="preserve" fill="#e6dff0">  .claude/projects/-work-lighthouse/d10lamp.jsonl:8 JSONDecodeError</text>
+</svg>
