@@ -21,6 +21,8 @@ a00a5fb3  shell  make new          8       9      90  failed 9                ex
 ea6a6bd5  edit   shop/a.py         1       2       0  refused 1, corrected 1  -
 ```
 
+To try every feature on made-up sessions first, follow [WALKTHROUGH.md](WALKTHROUGH.md).
+
 ## Commands
 
 | Example | What it shows |
