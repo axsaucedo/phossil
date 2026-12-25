@@ -23,10 +23,14 @@ def bad(text): return any(w in text[-3000:] for w in ("Exit code", "exited with 
 def rows(path, r):
     t, m, p, d = r.get("type"), r.get("message") or {}, r.get("payload") or {}, r.get("data") or {}
     if ".claude" in path:
+        q = r.get("attachment") or {}
+        # What is typed while the agent works is stored as an attachment. It is often a correction.
+        if q.get("type") == "queued_command" and (q.get("origin") or {}).get("kind") == "human": yield "PERSON, while it worked", flat(q.get("prompt")), 4000
+        human = (r.get("origin") or {"kind": "human"}).get("kind") == "human" and not r.get("isMeta") and not r.get("isSidechain")
         c = m.get("content")
         if isinstance(c, str): c = [{"type": "text", "text": c}]
         for b in c or []:
-            if b["type"] == "text": yield ("PERSON" if m.get("role") == "user" else "agent"), b["text"], 4000 if m.get("role") == "user" else 500
+            if b["type"] == "text": yield ("agent" if m.get("role") != "user" else "PERSON" if human else "program"), b["text"], 4000 if m.get("role") == "user" and human else 500
             if b["type"] == "tool_use": yield "call " + b["name"], json.dumps(b["input"]), 300
             if b["type"] == "tool_result": x = flat(b.get("content")); e = b.get("is_error") or bad(x); yield ("FAILED" if b.get("is_error") else "out"), x, 700 if e else 150
     elif ".codex" in path and t in ("response_item", "event_msg"):
