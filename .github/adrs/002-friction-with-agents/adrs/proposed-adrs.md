@@ -1,5 +1,7 @@
 # Proposed decisions
 
+> **Superseded on 2026-12-25, never approved.** The owner chose a session viewer instead, with the friction analysis as a simple skill. See [the second round](../research/proposed-research-round-2.md).
+
 Proposed on 2026-12-25, after [the findings](../research/round-1-findings.md). **Nothing here is decided.** Read [WHAT-IT-COULD-BE.md](../WHAT-IT-COULD-BE.md) first; it shows the same thing from your side.
 
 Three ADRs, seven decisions. My recommendation is the option in bold.
