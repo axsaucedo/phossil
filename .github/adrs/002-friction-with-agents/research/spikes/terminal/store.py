@@ -22,7 +22,7 @@ WAIT = """case when tool_name in ('AskUserQuestion','ask_user','request_user_inp
 
 class Store:
     def __init__(self, db, home, folders, extension, threads=4):
-        self.con = duckdb.connect(db, config={"allow_unsigned_extensions": "true", "threads": threads})
+        self.con = duckdb.connect(db, config={"allow_unsigned_extensions": "true", "threads": threads, "memory_limit": "700MB"})
         self.con.execute(f"load '{extension}'"); self.con.execute("set enable_progress_bar=false; set preserve_insertion_order=false"); self.con.execute(SCHEMA)
         self.home, self.folders = home, ",".join(folders)
 

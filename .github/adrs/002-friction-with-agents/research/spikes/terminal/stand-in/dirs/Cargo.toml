@@ -1,0 +1,4 @@
+[package]
+name="dirs"
+version="5.0.1"
+edition="2021"

@@ -315,7 +315,7 @@ class View:
 
     # Keys and mouse
     def key(self, k):
-        self.dirty = True; o = self.open if self.screen == "read" else None
+        self.dirty, self.note = True, ""; o = self.open if self.screen == "read" else None
         if k.startswith("\x1b[<"):
             what, x, y = (int(n) for n in k[3:-1].split(";"))
             if what in (64, 65): self.move(-3 if what == 64 else 3)
