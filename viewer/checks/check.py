@@ -71,6 +71,55 @@ def a_forked_session_does_not_count_twice():
     home = WORK / "h2"; path = claude("bbbb1111", "hello", ("call", "t1", "ls"), ("back", "t1", "a.txt"), ("say", "one"), home=home); shutil.copy(path, path.with_name("bbbb2222.jsonl"))
     u = ask("usage", home=home, index=WORK / "h2.db"); assert (u["calls"], u["tokens"]["output"]) == (1, 14), u
 
+def raw(home, agent, name, *rows):
+    """A session of Codex or Copilot from its bare records."""
+    path = pathlib.Path(home) / (f".codex/sessions/2026/12/24/rollout-2026-12-24T10-00-00-{name}.jsonl" if agent == "codex" else f".copilot/session-state/{name}/events.jsonl"); path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps({"timestamp": f"2026-12-24T10:00:{n:02}.000Z", **r}, separators=(",", ":")) + "\n" for n, r in enumerate(rows))); return path
+
+@check("files")
+def how_each_agent_says_that_a_call_failed():
+    """Codex says it in the head of the output, in its metadata, or in a later record. Copilot tells a refusal twice."""
+    home = WORK / "h20"; more = dict(home=home, index=WORK / "h20.db"); item = lambda **p: {"type": "response_item", "payload": p}; call = lambda id: item(type="function_call", call_id=id, name="exec_command", arguments='{"cmd":"make"}'); out = lambda id, text: item(type="function_call_output", call_id=id, output=text)
+    raw(home, "codex", "c1", {"type": "session_meta", "payload": {"id": "c1", "cwd": "/w/a", "source": "cli"}}, call("1"), out("1", "Wall time: 1 s\nProcess exited with code 2\nOutput:\nno"), call("2"), out("2", '{"output":"no","metadata":{"exit_code":1}}'), call("3"), out("3", "Wall time: 1 s\nProcess exited with code 0\nOutput:\nProcess exited with code 5"),
+        call("4"), out("4", "Process running with session ID 7"), {"type": "event_msg", "payload": {"type": "item_completed", "item": {"type": "CommandExecution", "id": "4", "status": "failed", "aggregated_output": "late end"}}})
+    tool = lambda kind, **d: {"type": kind, "data": d}
+    raw(home, "copilot", "p1", tool("user.message", content="go"), tool("tool.execution_start", toolCallId="a", toolName="bash", arguments={"command": "rm x"}), tool("permission.completed", toolCallId="a", result={"kind": "denied-interactively-by-user"}), tool("tool.execution_complete", toolCallId="a", success=False, error={"code": "denied", "message": "no"}),
+        tool("tool.execution_start", toolCallId="b", toolName="bash", arguments={"command": "rm y"}), tool("permission.completed", result={"kind": "denied-by-rules"}), tool("tool.execution_complete", toolCallId="b", success=False, error={"code": "denied", "message": "no"}))
+    assert [i["outcome"] for i in ask("show", "c1", **more)["items"]] == ["failed", "failed", "ok", "failed"]; assert ask("find", '"late end"', **more)["found"] == 1
+    assert [(i["outcome"], i["refused_by"]) for i in ask("show", "p1", **more)["items"][1:]] == [("refused", "owner"), ("refused", "rule")]; u = ask("usage", **more); assert (u["calls"], u["failed"], u["refused"]) == (6, 3, 2), u
+
+@check("files")
+def odd_records_and_files_do_not_stop_the_reading():
+    home = WORK / "h21"; more = dict(home=home, index=WORK / "h21.db"); path = claude("aaaa2121", "first", home=home); folder = path.parent
+    with open(path, "ab") as f:
+        base = {**records(path)[0], "uuid": "q"}; line = lambda text, **m: json.dumps({**base, **m, "message": {"role": "user", "content": text}}).encode() + b"\n"
+        f.write(line("odd time", timestamp="2026-12-25T10:00:00+0" + chr(233) + ":00")); f.write(line("half HERE emoji").replace(b"HERE", bytes([92]) + b"ud83d")); f.write(line("whole HERE emoji").replace(b"HERE", bytes([92]) + b"ud83d" + bytes([92]) + b"ude00")); f.write(line("broken HERE byte").replace(b"HERE", b"\xff")); f.write(b"no json\n[]\nnull\n" + bytes(100) + b"\n"); f.write(line("the last"))
+    os.mkfifo(folder / "pipe.jsonl"); (folder / "link.jsonl").symlink_to(path); (home / ".claude/projects/again").symlink_to(folder); (folder / "empty.jsonl").touch(); shut = claude("bbbb2121", "shut away", home=home); shut.chmod(0)
+    out = run("index", **more).stdout; assert "1 file can't be read" in out, out; shut.chmod(0o644)
+    assert sorted(s["id"] for s in ask("find", "", **more)["sessions"]) == ["aaaa2121", "bbbb2121"]; texts = [i["text"] for i in ask("show", "aaaa", **more)["items"]]
+    assert len(texts) == 6 and texts[1] == "odd time" and texts[2].startswith("half ") and texts[3] == "whole " + chr(0x1F600) + " emoji" and texts[4].endswith(" byte") and texts[5] == "the last", texts
+
+@check("files")
+def the_fork_keeps_the_count_when_the_first_goes():
+    home = WORK / "h22"; more = dict(home=home, index=WORK / "h22.db"); a = claude("aaaa2222", "hello", ("call", "t1", "ls"), ("back", "t1", "no", True), ("say", "one"), home=home); ask("index", **more); b = a.with_name("bbbb2222.jsonl"); shutil.copy(a, b)
+    numbers = lambda: (lambda u: (u["calls"], u["failed"], u["tokens"]["output"]))(ask("usage", **more)); assert numbers() == (1, 1, 14); a.unlink(); assert numbers() == (1, 1, 14); shutil.copy(b, a); assert numbers() == (1, 1, 14); b.write_text(b.read_text().replace("hello", "other")); assert numbers() == (1, 1, 14)
+
+@check("published")
+def money_by_model_and_for_the_longer_cache():
+    """https://platform.claude.com/docs/en/about-claude/pricing : Opus 4.1 input $15, Haiku 4.5 output $5, Opus 4.5 writes to the cache at $6.25 for five minutes and $10 for an hour, for a million tokens."""
+    home = WORK / "h23"; more = dict(home=home, index=WORK / "h23.db"); path = claude("aaaa2323", ("say", "a"), ("say", "b"), ("say", "c"), home=home); rows = records(path)
+    for r, model, use in zip(rows, ("claude-opus-4-1", "claude-haiku-4-5", "claude-opus-4-5"), ((1_000_000, 0, 0, 0), (0, 100_000, 0, 0), (0, 0, 2_000_000, 1_000_000))): r["message"]["model"] = model; r["message"]["usage"] = {"input_tokens": use[0], "output_tokens": use[1], "cache_creation_input_tokens": use[2], "cache_read_input_tokens": 0, "cache_creation": {"ephemeral_1h_input_tokens": use[3], "ephemeral_5m_input_tokens": use[2] - use[3]}}
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows)); want = 15 + 0.5 + 6.25 + 10; assert abs(ask("usage", **more)["list_price"] - want) < 1e-6; assert abs(ask("show", "aaaa", **more)["list_price"] - want) < 1e-6
+
+@check("ours")
+def filters_count_or_are_refused():
+    home = WORK / "h24"; more = dict(home=home, index=WORK / "h24.db"); claude("aaaa2424", ("call", "t1", "ls"), ("back", "t1", "x", True), home=home); claude("bbbb2424", ("call", "t2", "ls"), ("back", "t2", "x"), home=home, folder="/work/own/other")
+    for q, n in (("", 2), ("p:other", 1), ("is:failed", 1), ("is:helper", 0), ("is:starred", 0), ("a:codex", 0)): assert ask("usage", q, **more)["calls"] == n, q
+    for words in (("usage", "is:nonsense"), ("usage", "barn"), ("find", "is:fialed")): done = run(*words, ok=False, **more); assert done.returncode == 1 and done.stderr.startswith("sessions: "), done
+    assert ask("find", "...", **more)["found"] == 0
+    # A day begins at midnight where he is, and not in Greenwich.
+    midnight = subprocess.run([PROGRAM, "usage", "d:1", "--json", "--home", str(home), "--index", str(WORK / "h24-tokyo.db"), "--no-ph"], capture_output=True, text=True, env={**os.environ, "TZ": "Asia/Tokyo"}); u = json.loads(midnight.stdout); assert bool(u["sessions"]) == bool(u["calls"]), u
+
 # ---- search
 
 @check("files")
@@ -89,11 +138,19 @@ def words_quotes_and_filters():
     claude("cccc1111", "the red fox", ("call", "t1", "make test"), ("back", "t1", "No module named 'yellow_bird'", True), home=home); claude("cccc2222", "a fox that is red", folder="/work/own/other", home=home); claude("cccc3333", "nothing here", home=home)
     ids = lambda q: sorted(s["id"][-4:] for s in ask("find", q, **more)["sessions"])
     assert ids("red fox") == ["1111", "2222"]; assert ids('"red fox"') == ["1111"]; assert ids("yellow_bird") == ["1111"]; assert ids('"yellow bird"') == ["1111"]; assert ids("RED p:other") == ["2222"]
-    assert ids("is:failed") == ["1111"]; assert ids("fox a:codex") == []; assert ids("d:1") == ["1111", "2222", "3333"]; assert ids("*") == ids(""); assert ids("(fox AND NOT NEAR zebra") == []
+    assert ids("is:failed") == ["1111"]; assert ids("fox a:codex") == []; assert ids("d:1") == ["1111", "2222", "3333"]; assert ids("*") == []; assert ids("(fox AND NOT NEAR zebra") == []
+
+@check("files")
+def what_was_written_long_commands_and_other_scripts_are_found():
+    home = WORK / "h25"; more = dict(home=home, index=WORK / "h25.db"); path = claude("aaaa2525", ("call", "t1", "cat <<E\n" + "word " * 900 + "lastword\nE"), ("call", "t2", "x"), "".join(map(chr, (0x8BF7, 0x5E2E, 0x6211, 0x4FEE, 0x590D, 0x6570, 0x636E, 0x5E93))), ("back", "t1", "ModuleNotFoundError: a/b"), home=home); rows = records(path)
+    rows[1]["message"]["content"][0].update(name="Write", input={"file_path": "/w/a.py", "content": "def peregrine(): pass"}); path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    for word in ("lastword", "peregrine", "".join(map(chr, (0x6570, 0x636E, 0x5E93))), "".join(map(chr, (0x8BF7, 0x5E2E)))): assert ask("find", word, **more)["found"] == 1, word
+    assert ask("find", "".join(map(chr, (0x5E93, 0x6570))), **more)["found"] == 0; assert "lastword" in run("show", "aaaa", "--call", "1", **more).stdout
+    v = view(home=home, index=WORK / "h25.db"); v.until("1 session").key("\r"); v.until("esc back").key("/"); v.key("NotFound"); v.key("\r"); v.until("ModuleNotFoundError"); v.end()
 
 @check("ours")
 def typing_narrows_the_list_and_enter_stands_at_the_place():
-    v = view(); v.until("mossgate").key("heliotrop"); v.until(lambda s: re.search(r"\b[1-9] sessions, \d+ ms", s)); shown = int(re.search(r"(\d+) sessions,", v.screen())[1])
+    v = view(); v.until("mossgate").key("heliotrop"); v.until(lambda s: re.search(r"\b[1-9] sessions?, \d+ ms", s)); shown = int(re.search(r"(\d+) sessions?,", v.screen())[1])
     assert shown == ask("find", "heliotrope")["found"], v.screen()
     v.key("\r"); v.until("esc back").until("heliotrope"); assert v.end() == 0
 
@@ -101,7 +158,7 @@ def typing_narrows_the_list_and_enter_stands_at_the_place():
 def what_a_call_printed_is_shown_whole():
     home = WORK / "h4"; lines = [f"line {n} of the output" for n in range(300)]; claude("dddd1111", "go", ("call", "t1", "make long"), ("back", "t1", "\n".join(lines)), home=home)
     out = run("show", "dddd", "--call", "2", home=home, index=WORK / "h4.db").stdout; assert out.splitlines()[1:] == lines
-    v = view(home=home, index=WORK / "h4.db"); v.until("1 sessions").key("\r"); v.until("make long").key("/"); v.key("line 250"); v.key("\r"); v.until("line 250 of the output"); v.end()
+    v = view(home=home, index=WORK / "h4.db"); v.until("1 session").key("\r"); v.until("make long").key("/"); v.key("line 250"); v.key("\r"); v.until("line 250 of the output"); v.end()
 
 # ---- while agents work
 
@@ -151,6 +208,27 @@ def text_of_a_session_cannot_steer_the_terminal():
     out = run("show", "aaaa", "--output", home=home, index=WORK / "h10.db").stdout; assert ESC not in out and chr(7) not in out
 
 @check("ours")
+def names_cannot_steer_the_terminal_or_a_shell():
+    home = WORK / "h26"; more = dict(home=home, index=WORK / "h26.db"); bad = f"x{ESC}]0;owned{chr(7)}y"; path = claude("aaaa2626", ("call", "t1", bad), ("back", "t1", bad), home=home); rows = records(path)
+    for r in rows: r["cwd"] = "/w/" + bad; r["gitBranch"] = bad; r["sessionId"] = "gg; echo pwned " + bad
+    rows[0]["message"]["content"][0]["name"] = bad; rows[0]["message"]["model"] = bad; path.write_text("".join(json.dumps(r) + "\n" for r in rows)); one = ask("find", "", **more)["sessions"][0]; assert one["resume"] is None, one
+    for args in (("find", ""), ("show", "gg", "--output"), ("usage",), ("index",)): out = run(*args, **more).stdout; assert ESC not in out and chr(7) not in out, args
+    v = view(home=home, index=WORK / "h26.db"); v.until("1 session").key("\x0f"); v.until("no id that one could go on with"); v.key("\r"); v.settle(); assert chr(7) not in v.raw and ESC + "]" not in v.raw; v.end()
+    v = Pane([PROGRAM, "show", "gg", "--call", "1", "--home", str(home), "--index", str(WORK / "h26.db"), "--no-ph"], (80, 24)); v.settle(1); assert "xy" in v.raw and chr(7) not in v.raw, repr(v.raw)
+
+@check("ours")
+def keys_with_option_slow_pastes_and_tiny_panes():
+    v = view(size=(80, 3)); v.until("session"); v.key("zzzqq"); v.settle(0.5); assert v.end() == 0
+    v = view(); v.until("mossgate")
+    for k in (ESC + "b", ESC + chr(127), ESC + "x"): v.key(k)
+    v.key("two"); v.key(ESC + "b"); v.settle(0.3); assert "two" in v.line(1); [v.key(chr(127)) for _ in range(3)]
+    os.write(v.fd, (ESC + "[200~helio").encode()); time.sleep(0.4); os.write(v.fd, ("trope\r\x03 end" + ESC + "[201~").encode()); v.until("heliotrope"); v.settle(0.3); assert "end" in v.line(1), v.line(1); assert v.end() == 0
+
+@check("ours")
+def a_session_that_goes_while_it_is_read():
+    home = WORK / "h27"; a = claude("aaaa2727", "the first one", home=home); v = view(home=home, index=WORK / "h27.db"); v.until("1 session").key("\r"); v.until("esc back").until("the first one"); a.unlink(); claude("bbbb2727", "the second one", home=home); v.until("this session is gone", 40); assert "second" not in v.screen(); v.key(ESC); v.until("the second one"); v.end()
+
+@check("ours")
 def no_line_is_wider_than_the_pane():
     for size in ((300, 80), (150, 42), (101, 30), (99, 30), (80, 24), (60, 20), (40, 12), (24, 8), (10, 4), (3, 2)):
         v = view(size=size); v.settle(0.8)
@@ -167,7 +245,7 @@ def the_pane_can_change_its_size_at_any_time():
 
 @check("os")
 def the_terminal_is_given_back_however_it_ends():
-    for how in ("\x03", ESC, signal.SIGTERM, signal.SIGHUP):
+    for how in ("\x03", ESC, signal.SIGTERM, signal.SIGHUP, signal.SIGINT, signal.SIGQUIT):
         v = view(); v.until("mossgate"); assert not termios.tcgetattr(v.fd)[3] & termios.ECHO
         if isinstance(how, str): code = v.end(how)
         else: os.kill(v.pid, how); code = v.end("")
@@ -184,7 +262,7 @@ def keys_are_answered_at_once():
 def reading_a_session_with_the_keys():
     home = WORK / "h11"; rows = ["one"]
     for n in range(8): rows += [("call", f"t{n}", f"step {n}"), ("back", f"t{n}", f"out {n}", *([True] if n == 5 else []))]
-    claude("aaaa1111b", *rows, ("say", "All done."), "two", "\n".join(f"long {n}" for n in range(60)), home=home); v = view(home=home, index=WORK / "h11.db"); v.until("1 sessions").key("\r"); v.until("8 calls").until("1 failed"); assert "step 3" not in v.screen()
+    claude("aaaa1111b", *rows, ("say", "All done."), "two", "\n".join(f"long {n}" for n in range(60)), home=home); v = view(home=home, index=WORK / "h11.db"); v.until("1 session").key("\r"); v.until("8 calls").until("1 failed"); assert "step 3" not in v.screen()
     v.key("f"); v.until("step 5").until("out 5"); v.key("n"); v.until("two"); v.key("n"); v.until("long 3").key(ESC + "[F"); v.until("more lines"); v.key("p"); v.key("n"); v.key("\r"); v.key(ESC + "[F"); v.until("long 59"); v.key("g"); v.until("one"); v.key("q"); v.until("search all"); v.end()
 
 @check("ours")
@@ -196,8 +274,8 @@ def clicks_and_the_wheel():
 def helpers_runs_and_stars():
     helper = glob.glob(f"{HOME}/.claude/projects/*/*/subagents/*.jsonl")[0]; parent = helper.split("/")[-3]
     assert ask("show", os.path.basename(helper)[:-6])["helper_of"] == parent; assert all(s["helper_of"] for s in ask("find", "is:helper", "--limit", "9999")["sessions"]); assert not any(s["helper_of"] for s in ask("find", "", "--limit", "9999")["sessions"])
-    v = view(); v.until("mossgate").key("\x13"); v.until("★"); v.key("is:starred"); v.until(lambda s: re.search(r" 1 sessions", s)); v.end()
-    v = view("is:starred"); v.until(lambda s: re.search(r" 1 sessions", s)); v.key("\x13"); v.key("x"); v.key(chr(127)); v.until("nothing found"); v.end()
+    v = view(); v.until("mossgate").key("\x13"); v.until("★"); v.key("is:starred"); v.until(lambda s: re.search(r" 1 session", s)); v.end()
+    v = view("is:starred"); v.until(lambda s: re.search(r" 1 session", s)); v.key("\x13"); v.key("x"); v.key(chr(127)); v.until("nothing found"); v.end()
 
 # ---- its place in the world
 
