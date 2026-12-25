@@ -1,0 +1,6 @@
+Subject: We really need the {tool} back
+
+Hello {member},
+
+we wrote to you before about the {tool}. You have had it since {since}, and people are asking for it.
+Please bring it back this week. If you cannot, ring the keeper and we will fetch it.

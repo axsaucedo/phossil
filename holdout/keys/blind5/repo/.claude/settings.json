@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(make test:*)",
+      "Bash(make lint:*)",
+      "Bash(make demo:*)",
+      "Bash(make labels:*)",
+      "Bash(make backup:*)",
+      "Bash(make serve:*)",
+      "Bash(python3:*)",
+      "Bash(PYTHONPATH=src:*)",
+      "Bash(PYTHONPATH=src:tests:*)",
+      "Bash(git:*)",
+      "Bash(kill:*)",
+      "Bash(pkill:*)",
+      "Bash(sleep:*)",
+      "Bash(until:*)",
+      "Bash(printf:*)",
+      "Bash(sed:*)"
+    ]
+  }
+}

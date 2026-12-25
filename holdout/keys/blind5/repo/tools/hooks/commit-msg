@@ -1,0 +1,5 @@
+#!/bin/sh
+# The log is read by area.
+head -n 1 "$1" | grep -Eq '^(loans|members|remind|report|serve|texts|tools|docs): [a-z]' && exit 0
+echo "commit-msg: subject not accepted" >&2
+exit 1

@@ -1,0 +1,4 @@
+db = "var/mossgate.db"
+loan_days = 14
+port = 8047
+mail_from = "shed@mossgate.example"

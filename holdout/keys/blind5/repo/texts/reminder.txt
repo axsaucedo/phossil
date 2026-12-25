@@ -1,0 +1,6 @@
+Subject: The {tool} is still with you
+
+Hello {member},
+
+you took the {tool} on {since}. Others would like to use it too, so please bring it back
+when you are next at the garden. Thank you!
