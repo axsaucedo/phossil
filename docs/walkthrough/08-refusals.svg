@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="734" height="208" viewBox="0 0 734 208" font-family="ui-monospace, Menlo, monospace" font-size="13">
+<title>make run ARGS=&quot;refusals --home tmp/demo --since 2026-12-07 --until 2026-12-20&quot;</title>
+<rect width="100%" height="100%" rx="8" fill="#140a1f"/>
+<text x="16.0" y="27" textLength="265.2" xml:space="preserve" fill="#e6dff0">refusals, 2026-12-07 to 2026-12-20</text>
+<text x="16.0" y="45" textLength="366.6" xml:space="preserve" fill="#e6dff0">agent    project     tool     by          count</text>
+<text x="16.0" y="63" textLength="366.6" xml:space="preserve" fill="#e6dff0">claude   bakery      Bash     rule            2</text>
+<text x="16.0" y="81" textLength="366.6" xml:space="preserve" fill="#e6dff0">claude   bakery      Bash     classifier      1</text>
+<text x="16.0" y="99" textLength="366.6" xml:space="preserve" fill="#e6dff0">claude   bakery      Bash     owner           1</text>
+<text x="16.0" y="117" textLength="366.6" xml:space="preserve" fill="#e6dff0">codex    lighthouse  command  owner           1</text>
+<text x="16.0" y="135" textLength="366.6" xml:space="preserve" fill="#e6dff0">copilot  bakery      -        owner           1</text>
+<text x="16.0" y="153" textLength="366.6" xml:space="preserve" fill="#e6dff0">total                                         6</text>
+<text x="16.0" y="171" textLength="218.4" xml:space="preserve" fill="#e6dff0">1 records could not be read:</text>
+<text x="16.0" y="189" textLength="522.6" xml:space="preserve" fill="#e6dff0">  .claude/projects/-work-lighthouse/d10lamp.jsonl:8 JSONDecodeError</text>
+</svg>

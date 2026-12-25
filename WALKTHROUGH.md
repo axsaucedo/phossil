@@ -102,3 +102,67 @@ make run ARGS="compare --home tmp/demo --before 2026-12-07..2026-12-13 --after 2
 
 **Broken:** `make lint` is not first, or `change` is not `after` minus `before`.
 
+### 5. Stuck in a row
+
+A streak is three or more failures of one tool in one session with no success of that tool between.
+
+```sh
+make run ARGS="groups --signal streak --home tmp/demo --since 2026-12-07 --until 2026-12-20"
+```
+
+![One group, npm test, with a streak](docs/walkthrough/07-streak.svg)
+
+*`groups` with one signal, in a terminal 132 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** one group, `npm test`, with `failed 3, masked 2, streak 1`. Masked means that the output shows a failure but the call is not marked as failed. Here `npm test | tail` hides it.
+
+**Broken:** no row, or a streak for `pytest`, which fails only once in each session.
+
+### 6. What the agents wait for
+
+Hours of sleeps, polling loops and questions to you.
+
+```sh
+make run ARGS="waiting --home tmp/demo --since 2026-12-07 --until 2026-12-20"
+```
+
+![Hours of waiting by agent and kind](docs/walkthrough/06-waiting.svg)
+
+*`waiting`, in a terminal 90 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** Claude Code has 0.50 hours of `sleep`. Two subagents sleep for the same 20 minutes, and that counts once. `all` is less than the sum of its parts when kinds overlap, and `owner` is never in it.
+
+**Broken:** 0.83 hours of `sleep`, which would count the two subagents twice.
+
+### 7. Who says no
+
+A refused call did not run. This shows whether a rule, the classifier or you refused it.
+
+```sh
+make run ARGS="refusals --home tmp/demo --since 2026-12-07 --until 2026-12-20"
+```
+
+![Six refusals by rule, classifier and owner](docs/walkthrough/08-refusals.svg)
+
+*`refusals`, in a terminal 90 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** 6 in total: 3 by the owner, 2 by a rule and 1 by the classifier. The row of Copilot has `-` as the tool, since Copilot does not write down which one it was.
+
+**Broken:** a refusal is counted as a failure, so the total is below 6.
+
+### 8. How calls end
+
+All calls by tool, project and week, and how each one ended.
+
+```sh
+make run ARGS="calls --home tmp/demo --since 2026-12-07 --until 2026-12-20"
+```
+
+![Calls by agent, project, tool and week](docs/walkthrough/09-calls.svg)
+
+*`calls`, in a terminal 120 columns wide. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** 77 calls, 51 ok, 21 failed, 5 refused. The report says 6 refused because the refusal of Copilot names no call.
+
+**Broken:** the columns of a row do not add up to `calls`.
+
