@@ -1430,7 +1430,7 @@ fn help(w: usize) -> Vec<Row> {
             ("✕ ⊘", "in a session: a call that failed, a call that you or a rule refused"), ("▸ ▾", "closed, open"),
             ("numbers", "calls, or how often it was found, then failures, then how long ago"),
         ]),
-        ("Everywhere", &[("⇥", "sessions, insights, usage"), ("F1", "this page, also ? where no word is typed"), ("^C", "ends the viewer"), ("click", "chooses, a second click opens. The wheel moves")]),
+        ("Everywhere", &[("⇥", "sessions, insights, usage"), ("F1 ?", "this page. ? does it only where no word is typed"), ("^C", "ends the viewer"), ("click", "chooses, a second click opens. The wheel moves")]),
     ];
     let mut out = vec![Row::default()];
     for (name, keys) in all {

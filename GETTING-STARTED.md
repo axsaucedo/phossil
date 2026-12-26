@@ -1,6 +1,6 @@
 # Getting started with sessions and the friction skill
 
-> **Read by a fresh agent** that had only this guide and got through from top to bottom on 26 December 2026, READERTIME. It could not try what needs your real sessions, your ph, an install, a push or the mouse: the signs of live sessions, the jump with ctrl-o in ph, the skill on a project of yours, and the numbers about your own history. What stands there comes from the builder.
+> **Read by a fresh agent** that had only this guide and got through from top to bottom on 26 December 2026, 07:35. It could not try what needs your real sessions, your ph, an install, a push or the mouse: the signs of live sessions, the jump with ctrl-o in ph, the skill on a project of yours, and the numbers about your own history. What stands there comes from the builder.
 
 ## 1. What it is
 
@@ -146,7 +146,7 @@ Press Tab in the list. The arrows left and right change the time range, and filt
 
 ### Usage: tokens and what they would cost
 
-Press Tab once more. "Written" and "cached" in the printed table are tokens written to the cache of the provider and read from it, which cost less than new input or a little more. The dollars are what the tokens would cost at the public prices of the makers on 25 December 2026. If you pay for a plan, your bill is something else.
+Press Tab once more. "Written" and "cached" in the printed table are tokens written to and read from the cache of the provider. Reading there costs much less than new input, writing a little more. The dollars are what the tokens would cost at the public prices of the makers on 25 December 2026. If you pay for a plan, your bill is something else.
 
 ![Usage](docs/pictures/usage.png)
 
@@ -154,7 +154,7 @@ Press Tab once more. "Written" and "cached" in the printed table are tokens writ
 
 ### Stars, and sessions without a person
 
-ctrl-s puts a star on the session you are on, or takes it away. Type `is:starred` to see only those. The list leaves out runs that a script started and nobody sat at. ctrl-r shows them too, with the helpers, and hides them again.
+ctrl-s puts a star on the session you are on, or takes it away. Type `is:starred` to see only those. The list leaves out runs that a script started and nobody sat at. ctrl-r shows them too, with the helpers, and hides them again. There is no such run among the made-up sessions, so here you only see the helpers come.
 
 *Verified: run by a fresh agent on 2026-12-26.*
 
@@ -166,7 +166,7 @@ An open session grows as its agent works. Press Enter on the top row, the invoic
 make -C friction-miner try-more
 ```
 
-After about two seconds a new call and the sentence `The invoice has all five pages now.` appear. This changed the numbers a little, so make the sessions anew before you go on: `make -C friction-miner try-demo`.
+Within about two seconds a new call and the sentence `The invoice has all five pages now.` appear. This changed the numbers a little, so make the sessions anew before you go on: `make -C friction-miner try-demo`.
 
 *Verified: run by a fresh agent on 2026-12-26.*
 
