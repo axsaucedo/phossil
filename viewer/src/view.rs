@@ -544,7 +544,7 @@ impl View {
 
     /// Too long for the corner at the top.
     fn is_long(&self, note: &str) -> bool {
-        width(note) > self.size.0 / 2
+        note.contains('\n') || width(note) > self.size.0 / 2
     }
 
     fn head(&mut self, w: usize) -> Row {
@@ -1244,7 +1244,8 @@ impl View {
         self.note = match (&self.ph, resume(&meta)) {
             (_, None) => "this session has no id that one could go on with".into(),
             (Some(ph), _) => ph.go(&meta.key, self.pane(&meta)).unwrap_or_else(|error| one_line(&error)),
-            (None, Some(command)) => one_line(&command),
+            // In two lines, broken where a shell goes on, so that a copy of both still runs.
+            (None, Some(command)) => one_line(&command).rsplit_once(" && ").map_or_else(|| one_line(&command), |(folder, go)| format!("{folder} &&\n{go}")),
         };
     }
 }
