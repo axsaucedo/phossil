@@ -1,4 +1,6 @@
-# Walkthrough
+# Walkthrough of version 1
+
+This is about `friction`, version 1, which is frozen. For the viewer `sessions` and the friction skill start with [GETTING-STARTED.md](GETTING-STARTED.md).
 
 ## What it is
 

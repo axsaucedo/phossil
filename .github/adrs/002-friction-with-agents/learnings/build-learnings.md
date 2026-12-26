@@ -12,3 +12,6 @@
 - 2026-12-25. ccusage offline gives no price for models newer than itself and says nothing about it. Its token counts are right.
 - 2026-12-25. One old check changed on purpose: a search of only signs such as * listed everything and finds nothing now.
 - 2026-12-25. The insights took 4.9 s at the first look, since SQLite read whole rows with long commands. An index that holds the counted columns brought it to 1.6 s cold and 0.2 s warm.
+- 2026-12-26. Writing the guide on a small story with a real project folder showed three flaws that 34 checks did not: the command to go on was cut at its end, helpers stayed hidden while words were typed, and long paths hid the names of files.
+- 2026-12-26. A reader who had only the guide found an example that stood on the wrong session, and a command that broke when it was copied. The builder had run both and seen neither.
+- 2026-12-26. The skill asks good questions of a made-up story: it found that the times of the helpers in it did not fit. The story had to be mended, not the skill.

@@ -208,6 +208,8 @@ struct View {
     top: usize,
     every: bool,
     unfolded: HashSet<i64>,
+    /// How many sessions the list has, without the helpers that the arrow shows.
+    found: usize,
     passage: (i64, String),
     last: (i64, Vec<(bool, String)>),
     live: HashMap<String, Pane>,
@@ -254,7 +256,7 @@ pub fn run(setup: Setup) -> Result<(), String> {
     }
     let mut view = View {
         all, place: HashMap::new(), helpers: HashMap::new(), rows: Vec::new(), db, jobs, turn, facts_turn: 0, ph: setup.ph, stars: ask::stars(&setup.stars), stars_at: setup.stars, screen: Screen::List, back: Screen::List,
-        wish_text: String::new(), wish: Wish::default(), lit: Vec::new(), hits: HashMap::new(), whole: true, took: None, touched: false, pick: 0, top: 0, every: false, unfolded: HashSet::new(), passage: (0, String::new()), last: (0, Vec::new()),
+        wish_text: String::new(), wish: Wish::default(), lit: Vec::new(), hits: HashMap::new(), whole: true, took: None, touched: false, pick: 0, top: 0, every: false, unfolded: HashSet::new(), found: 0, passage: (0, String::new()), last: (0, Vec::new()),
         live: HashMap::new(), reading: None, loaded: false, open: None, facts: None, range: 1, down: 0, note: String::new(), size: terminal.size(), spots: Vec::new(),
     };
     view.typed(setup.words);
@@ -450,14 +452,16 @@ impl View {
             }
         }
         rows.sort_unstable();
+        let there: HashSet<usize> = rows.iter().map(|row| row.2).collect();
         let mut list = Vec::with_capacity(rows.len());
         for (_, _, n) in rows {
             list.push(n);
-            if self.unfolded.contains(&all[n].s) && !searching && !every {
-                list.extend(self.helpers.get(&all[n].key).into_iter().flatten().copied().filter(|at| *at != n));
+            if self.unfolded.contains(&all[n].s) && !every {
+                list.extend(self.helpers.get(&all[n].key).into_iter().flatten().copied().filter(|at| !there.contains(at)));
             }
         }
         self.pick = picked.filter(|_| self.touched).and_then(|s| list.iter().position(|at| all[*at].s == s)).unwrap_or(self.pick.min(list.len().saturating_sub(1)));
+        self.found = there.len();
         self.rows = list;
     }
 
@@ -526,8 +530,21 @@ impl View {
             _ => "esc back   ← → time   ↑↓ move   filters such as p: a: count here too   ⇥ next screen",
         };
         out.push(Row::default().add(" ", DIM).add(keys, DIM));
+        if self.is_long(&self.note) {
+            // Whole and over the full width, so that a command can be copied.
+            let lines = wrap(&self.note, w);
+            let from = out.len().saturating_sub(lines.len() + 1).max(2);
+            out.truncate(from);
+            out.push(Row::default().add("─".repeat(w), NEON));
+            out.extend(lines.into_iter().map(|line| Row::default().add(line, WHITE)));
+        }
         out.truncate(h);
         out
+    }
+
+    /// Too long for the corner at the top.
+    fn is_long(&self, note: &str) -> bool {
+        note.contains('\n') || width(note) > self.size.0 / 2
     }
 
     fn head(&mut self, w: usize) -> Row {
@@ -537,7 +554,7 @@ impl View {
             self.spots.push((0, row.width, row.width + name.len() + 2, Spot::Screen(screen)));
             row = if on { row.join(&Row::on(Some(PICK)).bold(format!(" {name} "), WHITE)) } else { row.add(format!(" {name} "), DIM) };
         }
-        let right = if !self.note.is_empty() {
+        let right = if !self.note.is_empty() && !self.is_long(&self.note) {
             self.note.clone()
         } else if let Some(progress) = self.reading {
             format!("reading {} of {} files", many(progress.done as i64), many(progress.all as i64))
@@ -545,11 +562,11 @@ impl View {
             "looking for sessions ...".into()
         } else if self.wish.query().is_some() {
             match self.took {
-                Some(took) => format!("{}, {:.0} ms", if self.whole { counted(self.rows.len() as i64, "session") } else { format!("{}+ sessions", many(self.rows.len() as i64)) }, took.as_secs_f64() * 1e3),
+                Some(took) => format!("{}, {:.0} ms", if self.whole { counted(self.found as i64, "session") } else { format!("{}+ sessions", many(self.found as i64)) }, took.as_secs_f64() * 1e3),
                 None => "...".into(),
             }
         } else {
-            counted(self.rows.len() as i64, "session")
+            counted(self.found as i64, "session")
         };
         let finding = self.open.as_ref().filter(|_| self.screen == Screen::Read).and_then(|open| open.find.clone());
         let (sign, text) = match &finding { Some(text) => (" / ", text), None => (" ❯ ", &self.wish_text) };
@@ -571,7 +588,8 @@ impl View {
 
     fn list(&mut self, w: usize, h: usize) -> Vec<Row> {
         let wide = w >= 100;
-        let left = if wide { w * 3 / 5 } else { w };
+        // From 70 columns on the list has room for its numbers.
+        let left = if wide { (w * 3 / 5).max(70) } else { w };
         let side = if wide { self.beside(w - left - 2, h) } else { Vec::new() };
         self.top = self.top.min(self.rows.len().saturating_sub(h)).min(self.pick);
         if self.pick >= self.top + h {
@@ -786,7 +804,9 @@ impl View {
                     for (n, call) in calls.iter().enumerate().filter(|_| shown) {
                         let (sign, colour) = match call.outcome.as_str() { "failed" => ("✕", RED), "refused" => ("⊘", AMBER), "stopped" => ("■", AMBER), "unfinished" => ("◐", BLUE), _ => ("·", DIM) };
                         let row = Row::default().add("  ", DIM).add(sign, colour).add(" ", DIM).fit(&one_line(&call.tool), PURPLE, 10).add(" ", DIM);
-                        let row = row.lit(&one_line(&call.what), &lit, if colour == DIM { TEXT } else { colour }, inner.saturating_sub(21), false);
+                        // The way to the session's own folder is the same in every call, and hides the name of the file.
+                        let what = if meta.folder.len() > 1 { call.what.replace(&format!("{}/", meta.folder), "") } else { call.what.clone() };
+                        let row = row.lit(&one_line(&what), &lit, if colour == DIM { TEXT } else { colour }, inner.saturating_sub(21), false);
                         put(row.right(&call.ms.map_or(String::new(), span), if call.wait.is_some() { AMBER } else { DIM }, 6), at + n, true, false);
                         if !open.open.contains(&call.id) {
                             continue;
@@ -794,8 +814,8 @@ impl View {
                         // More than anyone reads here would only make each key slow.
                         const ENOUGH: usize = 400_000;
                         let printed = open.printed.entry(call.id).or_insert_with(|| index::cut(&ask::output(&meta, call).unwrap_or_else(|error| format!("({error})")), ENOUGH));
-                        let long = width(&one_line(&call.what)) > inner.saturating_sub(21) || call.what.contains('\n');
-                        let mut text = if long { wrap(&call.what, inner - 6) } else { Vec::new() };
+                        let long = width(&one_line(&what)) > inner.saturating_sub(21) || what.contains('\n');
+                        let mut text = if long { wrap(&what, inner - 6) } else { Vec::new() };
                         let command = text.len();
                         text.extend(wrap(if printed.trim().is_empty() { "(printed nothing)" } else { printed.trim_end() }, inner - 6));
                         const MOST: usize = 2000;
@@ -892,7 +912,8 @@ impl View {
         if word.trim().is_empty() {
             return;
         }
-        open.found = word.clone();
+        // A new word may stand where the mark already is.
+        let past = usize::from(std::mem::replace(&mut open.found, word.clone()) == word);
         let (s, query) = (open.s, Wish::read(&format!("\"{word}\"")).query());
         // The index knows which calls printed it. The word itself decides, since the index does not see signs such as / or -.
         let ids: HashSet<i64> = query.and_then(|(query, _)| {
@@ -903,7 +924,7 @@ impl View {
         let printed = |call: &Call| call.size > 0 && ask::output(&meta, call).is_ok_and(|text| find(&text, &word).is_some());
         let id = {
             let Some(open) = &self.open else { return };
-            let from = open.lines.get(open.pick).map_or(0, |line| line.item) + 1;
+            let from = open.lines.get(open.pick).map_or(0, |line| line.item) + past;
             let order = || (from..open.items.len()).chain(0..from.min(open.items.len())).map(|n| &open.items[n]);
             let known = order().find(|item| match item {
                 Item::Said { text, .. } => find(text, &word).is_some(),
@@ -1036,7 +1057,10 @@ impl View {
 
     fn key(&mut self, key: Key) -> bool {
         self.touched = true;
-        self.note.clear();
+        let note = std::mem::take(&mut self.note);
+        if self.is_long(&note) && matches!(key, Key::Esc) {
+            return true; // Escape puts the message away and does not end the viewer.
+        }
         let finding = self.screen == Screen::Read && self.open.as_ref().is_some_and(|open| open.find.is_some());
         match (&key, self.screen) {
             (Key::Ctrl('c'), _) => return false,
@@ -1222,7 +1246,8 @@ impl View {
         self.note = match (&self.ph, resume(&meta)) {
             (_, None) => "this session has no id that one could go on with".into(),
             (Some(ph), _) => ph.go(&meta.key, self.pane(&meta)).unwrap_or_else(|error| one_line(&error)),
-            (None, Some(command)) => one_line(&command),
+            // In two lines, broken where a shell goes on, so that a copy of both still runs.
+            (None, Some(command)) => one_line(&command).rsplit_once(" && ").map_or_else(|| one_line(&command), |(folder, go)| format!("{folder} &&\n{go}")),
         };
     }
 }
@@ -1398,13 +1423,14 @@ fn help(w: usize) -> Vec<Row> {
         ]),
         ("Reading", &[
             ("⏎", "open or close what the mark is on: calls, what a call printed, a long message"), ("n p", "your next message, the one before"), ("f F", "the next failure, the one before"),
-            ("/", "find in this session, also in what was printed. ⏎ goes to the next place"), ("g G", "the beginning, the end. At the end it follows a live session"),
+            ("/", "find in this session, also in what was printed. ⏎ goes to the next place"), ("g G", "the beginning, the end. At the end it follows a live session"), ("esc q", "back to the list"),
         ]),
         ("Signs", &[
             ("◆ ▣ »", "Claude Code, Codex, Copilot"), ("● ◐ ✓ ✕", "in ph: waits for you, works, done and not seen, ended with an error"), ("·  ↳", "a run without a person, a helper that an agent started"),
+            ("✕ ⊘", "in a session: a call that failed, a call that you or a rule refused"), ("▸ ▾", "closed, open"),
             ("numbers", "calls, or how often it was found, then failures, then how long ago"),
         ]),
-        ("Mouse", &[("click", "chooses, a second click opens. The wheel moves")]),
+        ("Everywhere", &[("⇥", "sessions, insights, usage"), ("F1 ?", "this page. ? does it only where no word is typed"), ("^C", "ends the viewer"), ("click", "chooses, a second click opens. The wheel moves")]),
     ];
     let mut out = vec![Row::default()];
     for (name, keys) in all {
