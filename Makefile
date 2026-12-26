@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help demo holdout setup run test check-live lint count build sessions install check-viewer
+.PHONY: help try-demo try try-more demo holdout setup run test check-live lint count build sessions install check-viewer
 
 # The real interpreter, not a shim: a shim such as pyenv's writes to /dev/null, which the sandbox refuses.
 PYTHON = $(shell python3 -c 'import sys; print(sys.executable)')
@@ -16,6 +16,17 @@ build: ## build the viewer
 
 sessions: build ## open the viewer on your sessions, for example make sessions ARGS="p:shop d:7"
 	@$(SESSIONS) $(ARGS)
+
+TRY := --home tmp/guide/home --index tmp/guide/index.db --no-ph
+
+try-demo: ## write made-up sessions to tmp/guide, for GETTING-STARTED.md
+	@$(PYTHON) -B docs/guide/demo.py
+
+try: build ## open the viewer on the made-up sessions, or run a command on them, for example make try ARGS="usage"
+	@$(SESSIONS) $(TRY) $(ARGS)
+
+try-more: ## let the newest made-up session go on, while the viewer is open
+	@$(PYTHON) -B docs/guide/demo.py more
 
 install: build ## put the viewer into ~/.local/bin
 	@mkdir -p $(HOME)/.local/bin && install -m 755 $(SESSIONS) $(HOME)/.local/bin/sessions && echo "sessions is in $(HOME)/.local/bin"
