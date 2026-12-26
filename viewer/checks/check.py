@@ -278,6 +278,9 @@ def helpers_runs_and_stars():
     helper = glob.glob(f"{HOME}/.claude/projects/*/*/subagents/*.jsonl")[0]; parent = helper.split("/")[-3]
     assert ask("show", os.path.basename(helper)[:-6])["helper_of"] == parent; assert all(s["helper_of"] for s in ask("find", "is:helper", "--limit", "9999")["sessions"]); assert not any(s["helper_of"] for s in ask("find", "", "--limit", "9999")["sessions"])
     v = view(); v.until("mossgate").key("\x13"); v.until("★"); v.key("is:starred"); v.until(lambda s: re.search(r" 1 session", s)); v.end()
+    # The arrow shows the helpers under a session that a search found, too.
+    home = WORK / "h40"; one = claude("eeee1111", "find the walrus", home=home); under = one.parent / "eeee1111/subagents/agent-a1.jsonl"; under.parent.mkdir(parents=True); under.write_text(json.dumps({**records(one)[0], "isSidechain": True, "agentId": "a1", "uuid": "h1", "message": {"role": "user", "content": "count the seals"}}) + "\n")
+    v = view(home=home, index=WORK / "h40.db"); v.until("1 session").key("walrus"); v.settle(); assert "count the seals" not in v.screen(); v.key(ESC + "[C"); v.until("↳ count the seals").until(" 1 session"); v.key(ESC + "[D"); v.until(lambda s: "↳" not in s); v.end()
     v = view("is:starred"); v.until(lambda s: re.search(r" 1 session", s)); v.key("\x13"); v.key("x"); v.key(chr(127)); v.until("nothing found"); v.end()
 
 # ---- its place in the world

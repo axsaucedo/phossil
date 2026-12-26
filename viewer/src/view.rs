@@ -208,6 +208,8 @@ struct View {
     top: usize,
     every: bool,
     unfolded: HashSet<i64>,
+    /// How many sessions the list has, without the helpers that the arrow shows.
+    found: usize,
     passage: (i64, String),
     last: (i64, Vec<(bool, String)>),
     live: HashMap<String, Pane>,
@@ -254,7 +256,7 @@ pub fn run(setup: Setup) -> Result<(), String> {
     }
     let mut view = View {
         all, place: HashMap::new(), helpers: HashMap::new(), rows: Vec::new(), db, jobs, turn, facts_turn: 0, ph: setup.ph, stars: ask::stars(&setup.stars), stars_at: setup.stars, screen: Screen::List, back: Screen::List,
-        wish_text: String::new(), wish: Wish::default(), lit: Vec::new(), hits: HashMap::new(), whole: true, took: None, touched: false, pick: 0, top: 0, every: false, unfolded: HashSet::new(), passage: (0, String::new()), last: (0, Vec::new()),
+        wish_text: String::new(), wish: Wish::default(), lit: Vec::new(), hits: HashMap::new(), whole: true, took: None, touched: false, pick: 0, top: 0, every: false, unfolded: HashSet::new(), found: 0, passage: (0, String::new()), last: (0, Vec::new()),
         live: HashMap::new(), reading: None, loaded: false, open: None, facts: None, range: 1, down: 0, note: String::new(), size: terminal.size(), spots: Vec::new(),
     };
     view.typed(setup.words);
@@ -450,14 +452,16 @@ impl View {
             }
         }
         rows.sort_unstable();
+        let there: HashSet<usize> = rows.iter().map(|row| row.2).collect();
         let mut list = Vec::with_capacity(rows.len());
         for (_, _, n) in rows {
             list.push(n);
-            if self.unfolded.contains(&all[n].s) && !searching && !every {
-                list.extend(self.helpers.get(&all[n].key).into_iter().flatten().copied().filter(|at| *at != n));
+            if self.unfolded.contains(&all[n].s) && !every {
+                list.extend(self.helpers.get(&all[n].key).into_iter().flatten().copied().filter(|at| !there.contains(at)));
             }
         }
         self.pick = picked.filter(|_| self.touched).and_then(|s| list.iter().position(|at| all[*at].s == s)).unwrap_or(self.pick.min(list.len().saturating_sub(1)));
+        self.found = there.len();
         self.rows = list;
     }
 
@@ -558,11 +562,11 @@ impl View {
             "looking for sessions ...".into()
         } else if self.wish.query().is_some() {
             match self.took {
-                Some(took) => format!("{}, {:.0} ms", if self.whole { counted(self.rows.len() as i64, "session") } else { format!("{}+ sessions", many(self.rows.len() as i64)) }, took.as_secs_f64() * 1e3),
+                Some(took) => format!("{}, {:.0} ms", if self.whole { counted(self.found as i64, "session") } else { format!("{}+ sessions", many(self.found as i64)) }, took.as_secs_f64() * 1e3),
                 None => "...".into(),
             }
         } else {
-            counted(self.rows.len() as i64, "session")
+            counted(self.found as i64, "session")
         };
         let finding = self.open.as_ref().filter(|_| self.screen == Screen::Read).and_then(|open| open.find.clone());
         let (sign, text) = match &finding { Some(text) => (" / ", text), None => (" ❯ ", &self.wish_text) };
