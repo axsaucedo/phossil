@@ -12,7 +12,7 @@ make install      # puts it into ~/.local/bin, so that "sessions" is enough
 
 ![A search over made-up sessions](docs/pictures/search.png)
 
-The first time it reads everything, the newest sessions first. They are there after a few seconds, and you can work while the rest is read: 5 to 15 minutes for tens of GB of sessions. After that it only reads what is new.
+The first time it reads everything, the newest sessions first. They are there after a few seconds, and you can work while the rest is read: 5 to 17 minutes for tens of GB of sessions. After that it only reads what is new.
 
 ## The viewer
 
