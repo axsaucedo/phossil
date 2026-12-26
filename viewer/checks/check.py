@@ -264,7 +264,9 @@ def reading_a_session_with_the_keys():
     home = WORK / "h11"; rows = ["one"]
     for n in range(8): rows += [("call", f"t{n}", f"step {n}"), ("back", f"t{n}", f"out {n}", *([True] if n == 5 else []))]
     claude("aaaa1111b", *rows, ("say", "All done."), "two", "\n".join(f"long {n}" for n in range(60)), home=home); v = view(home=home, index=WORK / "h11.db"); v.until("1 session").key("\r"); v.until("8 calls").until("1 failed"); assert "step 3" not in v.screen()
-    v.key("f"); v.until("step 5").until("out 5"); v.key("n"); v.until("two"); v.key("n"); v.until("long 3").key(ESC + "[F"); v.until("more lines"); v.key("p"); v.key("n"); v.key("\r"); v.key(ESC + "[F"); v.until("long 59"); v.key("g"); v.until("one"); v.key("q"); v.until("search all"); v.end()
+    v.key("f"); v.until("step 5").until("out 5"); v.key("n"); v.until("two"); v.key("n"); v.until("long 3").key(ESC + "[F"); v.until("more lines"); v.key("p"); v.key("n"); v.key("\r"); v.key(ESC + "[F"); v.until("long 59"); v.key("g"); v.until("one"); v.key("q"); v.until("search all")
+    # The command to go on is whole, also where it needs two lines, and escape puts it away without ending the viewer.
+    claude("cccc1111", "far away", folder="/work/own/" + "deep/" * 30 + "end", home=home); v.key("far"); v.until("far away"); v.key("\x0f"); v.until(lambda s: "deep/end' && claude --resume cccc1111" in s.replace(" \n", "\n").replace("\n", "")); v.key(ESC); v.until(lambda s: "--resume" not in s); assert "far away" in v.screen(); v.end()
 
 @check("ours")
 def clicks_and_the_wheel():

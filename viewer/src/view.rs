@@ -526,8 +526,21 @@ impl View {
             _ => "esc back   ← → time   ↑↓ move   filters such as p: a: count here too   ⇥ next screen",
         };
         out.push(Row::default().add(" ", DIM).add(keys, DIM));
+        if self.is_long(&self.note) {
+            // Whole and over the full width, so that a command can be copied.
+            let lines = wrap(&self.note, w);
+            let from = out.len().saturating_sub(lines.len() + 1).max(2);
+            out.truncate(from);
+            out.push(Row::default().add("─".repeat(w), NEON));
+            out.extend(lines.into_iter().map(|line| Row::default().add(line, WHITE)));
+        }
         out.truncate(h);
         out
+    }
+
+    /// Too long for the corner at the top.
+    fn is_long(&self, note: &str) -> bool {
+        width(note) > self.size.0 / 2
     }
 
     fn head(&mut self, w: usize) -> Row {
@@ -537,7 +550,7 @@ impl View {
             self.spots.push((0, row.width, row.width + name.len() + 2, Spot::Screen(screen)));
             row = if on { row.join(&Row::on(Some(PICK)).bold(format!(" {name} "), WHITE)) } else { row.add(format!(" {name} "), DIM) };
         }
-        let right = if !self.note.is_empty() {
+        let right = if !self.note.is_empty() && !self.is_long(&self.note) {
             self.note.clone()
         } else if let Some(progress) = self.reading {
             format!("reading {} of {} files", many(progress.done as i64), many(progress.all as i64))
@@ -1038,7 +1051,10 @@ impl View {
 
     fn key(&mut self, key: Key) -> bool {
         self.touched = true;
-        self.note.clear();
+        let note = std::mem::take(&mut self.note);
+        if self.is_long(&note) && matches!(key, Key::Esc) {
+            return true; // Escape puts the message away and does not end the viewer.
+        }
         let finding = self.screen == Screen::Read && self.open.as_ref().is_some_and(|open| open.find.is_some());
         match (&key, self.screen) {
             (Key::Ctrl('c'), _) => return false,
