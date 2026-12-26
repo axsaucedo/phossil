@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help demo holdout setup run test check-live lint count
+.PHONY: help demo holdout setup run test check-live lint count build sessions install check-viewer
 
 # The real interpreter, not a shim: a shim such as pyenv's writes to /dev/null, which the sandbox refuses.
 PYTHON = $(shell python3 -c 'import sys; print(sys.executable)')
@@ -8,11 +8,26 @@ export PYTHONPATH := src
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 
+CARGO := cargo build --release --locked -j 2 --manifest-path viewer/Cargo.toml
+SESSIONS := viewer/target/release/sessions
+
+build: ## build the viewer
+	@$(CARGO)
+
+sessions: build ## open the viewer on your sessions, for example make sessions ARGS="p:shop d:7"
+	@$(SESSIONS) $(ARGS)
+
+install: build ## put the viewer into ~/.local/bin
+	@mkdir -p $(HOME)/.local/bin && install -m 755 $(SESSIONS) $(HOME)/.local/bin/sessions && echo "sessions is in $(HOME)/.local/bin"
+
+check-viewer: build ## drive the viewer on made-up sessions, all checks or ONLY="search words"
+	@mkdir -p tmp && $(PYTHON) -B viewer/checks/check.py $(SESSIONS) $(ONLY)
+
 setup: ## say which needed programs are missing; installs nothing
 	@missing=0; for name in python3 jq ccusage; do \
 		if command -v $$name >/dev/null; then echo "$$name is there"; else echo "$$name is missing"; missing=1; fi; done; exit $$missing
 
-run: ## start friction without network or file writes, for example make run ARGS="calls --days 7"
+run: ## start friction, version 1, without network or file writes, for example make run ARGS="calls --days 7"
 	@sandbox-exec -f friction.sb $(PYTHON) -B -m friction $(ARGS)
 
 demo: ## write two made-up weeks of sessions to tmp/demo, for WALKTHROUGH.md

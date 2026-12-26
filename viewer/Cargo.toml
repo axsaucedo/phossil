@@ -1,0 +1,17 @@
+[package]
+name = "sessions"
+version = "0.1.0"
+edition = "2024"
+description = "The sessions of your coding agents in a terminal pane"
+
+[dependencies]
+# Until agent_data_duckdb is pushed, its branch viewer-reads is used where it lies on this Mac.
+agent-data-readers = { path = "readers" }
+libc = "0.2"
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde_json = "1"
+unicode-width = "0.2"
+
+[profile.release]
+lto = true
+strip = true

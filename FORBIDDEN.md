@@ -1,5 +1,7 @@
 # Forbidden dependencies
 
+**This list is about version 1 in `src/`.** The viewer borrows what [its ADRs](.github/adrs/002-friction-with-agents/adrs/) name: the owner's own readers, SQLite, and small crates.
+
 What this project may not borrow, so the run cannot import the hard part instead of building it. `make lint` enforces the parts a machine can see.
 
 - **Any third-party package in `src/`.** The program uses the Python standard library only. The readers and the rules are the hard part.

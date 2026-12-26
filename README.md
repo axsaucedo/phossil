@@ -1,65 +1,70 @@
-# friction-miner
+# sessions
 
-Your coding agents write down everything they do. This tool reads those files for Claude Code, Copilot and Codex, and shows where the work goes wrong: which commands fail again and again, what is refused, what the agents wait for, and what you had to correct. It counts by fixed rules, reads only, and keeps nothing.
-
-It needs macOS, make and Python 3; it is checked with 3.13. `make setup` says what is missing. Start with one page about the last 14 days:
+What you and your coding agents did, in a terminal pane. `sessions` reads the files that Claude Code, Codex and Copilot write on your Mac. You search in all that was said, run and printed, read any session folded, and see when you work, what fails, what waits and what the tokens would cost.
 
 ```sh
-make run ARGS="report"
+make build        # once. It needs Rust
+make sessions     # the viewer, in this terminal
+make install      # puts it into ~/.local/bin, so that "sessions" is enough
 ```
 
-The top of such a page, from made-up sessions:
+![A search over made-up sessions](docs/pictures/search.png)
 
-```text
-report, 2026-01-05 to 2026-01-18
-17 main sessions and 1 subagents: 56 calls, 23 failed, 1 refused
+The first time it reads everything, the newest sessions first. They are there after a few seconds, and you can work while the rest is read: 5 to 15 minutes for tens of GB of sessions. After that it only reads what is new.
 
-What goes wrong, in most sessions first
-id        kind   target     sessions  events  tokens  signals                 causes
-a00a5fb3  shell  make new          8       9      90  failed 9                exit code only 9
-3526fbc4  shell  make test         7      13     117  failed 12, streak 1     exit code only 12
-ea6a6bd5  edit   shop/a.py         1       2       0  refused 1, corrected 1  -
-```
+## The viewer
 
-To try every feature on made-up sessions first, follow [WALKTHROUGH.md](WALKTHROUGH.md).
-
-## Commands
-
-| Example | What it shows |
+| Key | What it does |
 |---|---|
-| `make run ARGS="report --days 7"` | one page about everything below |
-| `make run ARGS="groups --signal failed"` | what goes wrong, by command or file, in most sessions first |
-| `make run ARGS="show a00a5fb3 --text"` | each place behind a group, by its id, with the text of the session |
-| `make run ARGS="compare --before 2026-01-05..2026-01-11 --after 2026-01-12..2026-01-18"` | whether a group shows in more or fewer of 100 sessions than before |
-| `make run ARGS="waiting --agent claude"` | hours of waiting, by kind |
-| `make run ARGS="refusals"` | which tools were refused, and by whom |
-| `make run ARGS="calls --project shop"` | calls by tool and week, and how they ended |
-| `make run ARGS="tokens --since 2026-01-05 --until 2026-01-11"` | tokens by day |
-| `make run ARGS="sessions --json"` | every session with its file |
+| any words | sessions that have all of them, while you type: in what was said, run, written into files and printed. `"two words"` have to stand together |
+| `p:shop a:codex d:7` | only this project, this agent, the last 7 days. Also `is:starred`, `is:live`, `is:failed`, `is:helper`, `is:all` |
+| enter | reads the session, at the place that was found |
+| `n` `p`, `f` `F`, `/` | in a session: your next message, the next failure, find |
+| tab | insights, then usage, then back |
+| → ← | the helpers of a session. On the other screens the time |
+| ctrl-o | in [ph](https://github.com/axsaucedo/agentic-multiplexer): to the pane where the session is live, or on with it in a new tab. Elsewhere it says the command |
+| ctrl-s, ctrl-r | a star, and runs that no person sat at |
+| F1 or ? | help. Escape goes back, ctrl-c ends |
 
-All but `compare` take a period: `--days N`, or `--since` and `--until`. All take `--agent`, `--project`, `--home` and `--json`.
+In ph, sessions that wait for you stand on top with their question. `ph popup sessions` opens it over what you do.
 
-## Words
+## Without the viewer
 
-- **failed**: the call ran and ended with an error.
-- **refused**: a rule, a classifier or you said no, so the call did not run.
-- **streak**: three or more failures of one tool in one session, with no success between.
-- **waiting**: the agent sleeps, polls, or waits for a subagent or for you.
-- **corrected**: your next message says that the agent got it wrong.
-- **masked**: a command that is not marked as failed, though its output says FAIL or shows a crash.
+```sh
+sessions find '"no module named" p:shop' --json     # for scripts and agents
+sessions show 68dc369c --output > session.md        # a session as Markdown, with all that was printed
+sessions usage d:7                                  # tokens by model and project, at list prices
+```
 
-## What it can't tell
+`sessions --help` lists the rest, also how to read other folders than the usual ones.
 
-- Why something failed. A cause such as `timeout` is a label for the symptom.
-- Whether you or a program typed a correction or caused a stop. Both counts are upper bounds.
-- What a group really cost. An answer's tokens are split equally over its calls, which is an estimate.
-- How most Codex calls ended. Codex marks only its commands. The rest is counted as unmarked.
-- Anything in sessions that the agents have deleted.
+## What it keeps, and where
 
-## Privacy
+It is a program on your Mac and no model. It opens no connection, and it only reads the files of the agents.
 
-Nothing leaves your machine and nothing is written. `make run` starts the program in a macOS sandbox that refuses the network and every file write. Text of a session is printed only by `show --text`; if an agent runs that for you, its model sees the text. Everything else shows counts, names of tools, projects, commands and files, and places in session files.
+Its index is `~/Library/Caches/agent-sessions/index.db`, readable by you only. **It holds all that was said in all your sessions, those of your private folders too.** Delete the folder at any time, and it is made again:
 
-`make test` checks this. It tries to connect and to write inside the same sandbox and must fail, and it plants marker words in made-up sessions and looks for them in the output of every command. `make lint` refuses code that could open a connection or start a program. `make check-live` compares the counts on your own sessions with ccusage and jq, and prints only names of comparisons and equal or not.
+```sh
+rm -r ~/Library/Caches/agent-sessions
+```
 
-The design is in `.github/adrs/001-friction-miner/`. An autonomous run builds this repository: `RUN.md` is its brief and `STATUS.md` its report.
+Your stars are in `~/.config/agent-sessions/stars`.
+
+The prices are those on the makers' own pages on 25 December 2026, in `viewer/src/prices.rs`. A model that is not there shows "no price".
+
+## Why does something keep going wrong?
+
+That needs reading and not counting, so it is a skill for an agent: [skills/friction](skills/friction/SKILL.md). It reads the sessions of one project and writes a report with causes and exact changes. Link it once for each harness, and ask "what keeps going wrong in this project?":
+
+```sh
+ln -s "$PWD/skills/friction" ~/.claude/skills/friction     # Claude Code
+ln -s "$PWD/skills/friction" ~/.agents/skills/friction     # Codex and Copilot
+```
+
+What the skill reads goes to the provider of the model that runs it.
+
+## How it is made
+
+`viewer/` is the program, in Rust. It reads session files with the crate `agent-data-readers` of [agent_data_duckdb](https://github.com/axsaucedo/agent_data_duckdb), the DuckDB extension for questions of your own in SQL. `make check-viewer` drives the real program on made-up sessions. The decisions are in `.github/adrs/002-friction-with-agents/adrs/`.
+
+`src/` is version 1, which only counts: [docs/friction.md](docs/friction.md).
