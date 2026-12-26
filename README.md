@@ -2,7 +2,7 @@
 
 What you and your coding agents did, in a terminal pane. `sessions` reads the files that Claude Code, Codex and Copilot write on your Mac. You search in all that was said, run and printed, read any session folded, and see when you work, what fails, what waits and what the tokens would cost.
 
-New here? [GETTING-STARTED.md](GETTING-STARTED.md) shows each feature on made-up sessions.
+New here? [GETTING-STARTED.md](GETTING-STARTED.md) tells the idea, the interface, how it is checked and what is open.
 
 ```sh
 make build        # once. It needs Rust
