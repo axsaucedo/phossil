@@ -588,7 +588,8 @@ impl View {
 
     fn list(&mut self, w: usize, h: usize) -> Vec<Row> {
         let wide = w >= 100;
-        let left = if wide { w * 3 / 5 } else { w };
+        // From 70 columns on the list has room for its numbers.
+        let left = if wide { (w * 3 / 5).max(70) } else { w };
         let side = if wide { self.beside(w - left - 2, h) } else { Vec::new() };
         self.top = self.top.min(self.rows.len().saturating_sub(h)).min(self.pick);
         if self.pick >= self.top + h {
@@ -911,7 +912,8 @@ impl View {
         if word.trim().is_empty() {
             return;
         }
-        open.found = word.clone();
+        // A new word may stand where the mark already is.
+        let past = usize::from(std::mem::replace(&mut open.found, word.clone()) == word);
         let (s, query) = (open.s, Wish::read(&format!("\"{word}\"")).query());
         // The index knows which calls printed it. The word itself decides, since the index does not see signs such as / or -.
         let ids: HashSet<i64> = query.and_then(|(query, _)| {
@@ -922,7 +924,7 @@ impl View {
         let printed = |call: &Call| call.size > 0 && ask::output(&meta, call).is_ok_and(|text| find(&text, &word).is_some());
         let id = {
             let Some(open) = &self.open else { return };
-            let from = open.lines.get(open.pick).map_or(0, |line| line.item) + 1;
+            let from = open.lines.get(open.pick).map_or(0, |line| line.item) + past;
             let order = || (from..open.items.len()).chain(0..from.min(open.items.len())).map(|n| &open.items[n]);
             let known = order().find(|item| match item {
                 Item::Said { text, .. } => find(text, &word).is_some(),
@@ -1421,13 +1423,14 @@ fn help(w: usize) -> Vec<Row> {
         ]),
         ("Reading", &[
             ("⏎", "open or close what the mark is on: calls, what a call printed, a long message"), ("n p", "your next message, the one before"), ("f F", "the next failure, the one before"),
-            ("/", "find in this session, also in what was printed. ⏎ goes to the next place"), ("g G", "the beginning, the end. At the end it follows a live session"),
+            ("/", "find in this session, also in what was printed. ⏎ goes to the next place"), ("g G", "the beginning, the end. At the end it follows a live session"), ("esc q", "back to the list"),
         ]),
         ("Signs", &[
             ("◆ ▣ »", "Claude Code, Codex, Copilot"), ("● ◐ ✓ ✕", "in ph: waits for you, works, done and not seen, ended with an error"), ("·  ↳", "a run without a person, a helper that an agent started"),
+            ("✕ ⊘", "in a session: a call that failed, a call that you or a rule refused"), ("▸ ▾", "closed, open"),
             ("numbers", "calls, or how often it was found, then failures, then how long ago"),
         ]),
-        ("Mouse", &[("click", "chooses, a second click opens. The wheel moves")]),
+        ("Everywhere", &[("⇥", "sessions, insights, usage"), ("F1", "this page, also ? where no word is typed"), ("^C", "ends the viewer"), ("click", "chooses, a second click opens. The wheel moves")]),
     ];
     let mut out = vec![Row::default()];
     for (name, keys) in all {

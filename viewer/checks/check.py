@@ -264,7 +264,9 @@ def reading_a_session_with_the_keys():
     home = WORK / "h11"; rows = ["one"]
     for n in range(8): rows += [("call", f"t{n}", f"step {n}"), ("back", f"t{n}", f"out {n}", *([True] if n == 5 else []))]
     claude("aaaa1111b", *rows, ("say", "All done."), "two", "\n".join(f"long {n}" for n in range(60)), home=home); v = view(home=home, index=WORK / "h11.db"); v.until("1 session").key("\r"); v.until("8 calls").until("1 failed"); assert "step 3" not in v.screen()
-    v.key("f"); v.until("step 5").until("out 5"); v.key("n"); v.until("two"); v.key("n"); v.until("long 3").key(ESC + "[F"); v.until("more lines"); v.key("p"); v.key("n"); v.key("\r"); v.key(ESC + "[F"); v.until("long 59"); v.key("g"); v.until("one"); v.key("q"); v.until("search all")
+    v.key("f"); v.until("step 5").until("out 5"); v.key("n"); v.until("two"); v.key("n"); v.until("long 3").key(ESC + "[F"); v.until("more lines"); v.key("p"); v.key("n"); v.key("\r"); v.key(ESC + "[F"); v.until("long 59"); v.key("g"); v.until("one")
+    # A word that stands where the mark is counts as the first place, and enter again goes to the next one.
+    marked = lambda s: next((line for line in s.split("\n") if line.startswith("▎")), ""); v.key("/"); v.key("on"); v.key("\r"); v.settle(); assert "one" in marked(v.screen()), v.screen(); v.key("\r"); v.until(lambda s: "All done." in marked(s)); v.key("\r"); v.until(lambda s: "long" in marked(s)); v.key(ESC); v.key("q"); v.until("search all")
     # The command to go on is whole, its second line can be run as it is copied, and escape puts it away without ending the viewer.
     claude("cccc1111", "far away", folder="/work/own/" + "deep/" * 30 + "end", home=home); v.key("far"); v.until("far away"); v.key("\x0f"); v.until(lambda s: "deep/end' &&" in s and "claude --resume cccc1111" in [line.strip() for line in s.split("\n")]); v.key(ESC); v.until(lambda s: "--resume" not in s); assert "far away" in v.screen(); v.end()
 
@@ -281,6 +283,8 @@ def helpers_runs_and_stars():
     # The arrow shows the helpers under a session that a search found, too.
     home = WORK / "h40"; one = claude("eeee1111", "find the walrus", home=home); under = one.parent / "eeee1111/subagents/agent-a1.jsonl"; under.parent.mkdir(parents=True); under.write_text(json.dumps({**records(one)[0], "isSidechain": True, "agentId": "a1", "uuid": "h1", "message": {"role": "user", "content": "count the seals"}}) + "\n")
     v = view(home=home, index=WORK / "h40.db"); v.until("1 session").key("walrus"); v.settle(); assert "count the seals" not in v.screen(); v.key(ESC + "[C"); v.until("↳ count the seals").until(" 1 session"); v.key(ESC + "[D"); v.until(lambda s: "↳" not in s); v.end()
+    # As soon as the details stand beside the list, the list still has its numbers: calls, failures, age.
+    v = view(size=(100, 30)); v.until("mossgate").until("│ "); assert re.search(r" [\d,]+ +(\d+ +)?(\d+[mhdw]|now) +│", v.line(3)), v.line(3); v.end()
     v = view("is:starred"); v.until(lambda s: re.search(r" 1 session", s)); v.key("\x13"); v.key("x"); v.key(chr(127)); v.until("nothing found"); v.end()
 
 # ---- its place in the world

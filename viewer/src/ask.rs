@@ -373,7 +373,7 @@ pub fn facts(db: &Connection, metas: &[Meta], takes: &dyn Fn(&Meta) -> bool, sin
     facts.tools = top(tools);
     facts.waits = top(waits);
     facts.fails = fails.into_iter().map(|((what, agent), n)| (what, agent, n)).collect();
-    facts.fails.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)));
+    facts.fails.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| (&a.0, &a.1).cmp(&(&b.0, &b.1))));
     facts.models = models.into_iter().map(|(name, (tokens, cost))| (name, tokens, cost)).collect();
     facts.models.sort_by(|a, b| b.2.unwrap_or(0.0).total_cmp(&a.2.unwrap_or(0.0)).then_with(|| b.1[1].cmp(&a.1[1])));
     facts.spenders = spenders.into_iter().map(|(name, (tokens, cost))| (name.to_string(), tokens, cost)).collect();

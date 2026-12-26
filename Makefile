@@ -30,7 +30,7 @@ try-more: ## let the newest made-up session go on, while the viewer is open
 
 # The cd is for the shell of this line only. In the project the agent sees what it would see in a real one.
 try-friction: ## let Claude Code run the friction skill on the made-up project bakery; a few minutes, uses your plan
-	@cd tmp/guide/bakery && claude -p "Follow $(CURDIR)/skills/friction/SKILL.md for the project $(CURDIR)/tmp/guide/bakery and the last 14 days, with --home $(CURDIR)/tmp/guide/home. OUT_FOLDER is $(CURDIR)/tmp/friction." --allowedTools "Read,Glob,Grep,Write,Bash(python3:*),Bash(ls:*),Bash(rm:*)"
+	@cd tmp/guide/bakery && claude --no-session-persistence -p "Follow $(CURDIR)/skills/friction/SKILL.md for the project $(CURDIR)/tmp/guide/bakery and the last 14 days, with --home $(CURDIR)/tmp/guide/home. OUT_FOLDER is $(CURDIR)/tmp/friction." --allowedTools "Read,Glob,Grep,Write,Bash(python3:*),Bash(ls:*),Bash(rm:*)"
 
 install: build ## put the viewer into ~/.local/bin
 	@mkdir -p $(HOME)/.local/bin && install -m 755 $(SESSIONS) $(HOME)/.local/bin/sessions && echo "sessions is in $(HOME)/.local/bin"
