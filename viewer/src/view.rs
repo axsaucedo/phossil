@@ -786,7 +786,9 @@ impl View {
                     for (n, call) in calls.iter().enumerate().filter(|_| shown) {
                         let (sign, colour) = match call.outcome.as_str() { "failed" => ("✕", RED), "refused" => ("⊘", AMBER), "stopped" => ("■", AMBER), "unfinished" => ("◐", BLUE), _ => ("·", DIM) };
                         let row = Row::default().add("  ", DIM).add(sign, colour).add(" ", DIM).fit(&one_line(&call.tool), PURPLE, 10).add(" ", DIM);
-                        let row = row.lit(&one_line(&call.what), &lit, if colour == DIM { TEXT } else { colour }, inner.saturating_sub(21), false);
+                        // The way to the session's own folder is the same in every call, and hides the name of the file.
+                        let what = if meta.folder.len() > 1 { call.what.replace(&format!("{}/", meta.folder), "") } else { call.what.clone() };
+                        let row = row.lit(&one_line(&what), &lit, if colour == DIM { TEXT } else { colour }, inner.saturating_sub(21), false);
                         put(row.right(&call.ms.map_or(String::new(), span), if call.wait.is_some() { AMBER } else { DIM }, 6), at + n, true, false);
                         if !open.open.contains(&call.id) {
                             continue;
@@ -794,8 +796,8 @@ impl View {
                         // More than anyone reads here would only make each key slow.
                         const ENOUGH: usize = 400_000;
                         let printed = open.printed.entry(call.id).or_insert_with(|| index::cut(&ask::output(&meta, call).unwrap_or_else(|error| format!("({error})")), ENOUGH));
-                        let long = width(&one_line(&call.what)) > inner.saturating_sub(21) || call.what.contains('\n');
-                        let mut text = if long { wrap(&call.what, inner - 6) } else { Vec::new() };
+                        let long = width(&one_line(&what)) > inner.saturating_sub(21) || what.contains('\n');
+                        let mut text = if long { wrap(&what, inner - 6) } else { Vec::new() };
                         let command = text.len();
                         text.extend(wrap(if printed.trim().is_empty() { "(printed nothing)" } else { printed.trim_end() }, inner - 6));
                         const MOST: usize = 2000;
