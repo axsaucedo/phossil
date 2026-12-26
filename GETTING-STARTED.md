@@ -14,27 +14,29 @@ All pictures and outputs here come from the real program on made-up sessions abo
 
 ## 2. How it fits together
 
-```
-  what the agents write                 the viewer                        what you use
- ┌──────────────────────┐        ┌───────────────────────┐        ┌──────────────────────────┐
- │ ~/.claude            │ reads  │ sessions              │ draws  │ list, reader, insights,  │
- │ ~/.codex             ├───────▶│ one program, no model ├───────▶│ usage                    │
- │ ~/.copilot           │ only   │ no connection         │        ├──────────────────────────┤
- └──────────┬───────────┘        └───┬───────────────▲───┘        │ find, show, usage --json │
-            │                        │ keeps         │ asks       │ for scripts and agents   │
-            │                        ▼               │            └──────────────────────────┘
-            │              ┌───────────────────┐ ┌───┴────────────────────┐
-            │              │ index.db, private │ │ ph: which panes are    │
-            │              │ all text you can  │ │ live, which one waits  │
-            │              │ search            │ │ (only if you run in ph)│
-            │              └───────────────────┘ └────────────────────────┘
-            │ one project only
-            ▼
- ┌──────────────────────┐        ┌───────────────────────┐        ┌──────────────────────────┐
- │ the friction skill   │ short  │ your agent, a model   │ writes │ report.md: what, why,    │
- │ shorten.py           ├───────▶│ reads them and the    ├───────▶│ and one exact change     │
- │                      │ texts  │ project               │        │ for each                 │
- └──────────────────────┘        └───────────────────────┘        └──────────────────────────┘
+```mermaid
+flowchart LR
+    files["What the agents write<br/>~/.claude, ~/.codex, ~/.copilot"]
+    subgraph viewer["The viewer: no model, no connection"]
+        sessions["sessions<br/>one program"]
+        index[("index.db, private<br/>all text you can search")]
+    end
+    subgraph skill["The friction skill"]
+        shorten["shorten.py<br/>one project only"]
+        agent["your agent, a model<br/>reads the texts and the project"]
+    end
+    ph["ph, only if you run in it<br/>which panes are live, which one waits"]
+    screens["list, reader, insights, usage"]
+    commands["find, show, usage, with --json<br/>for scripts and agents"]
+    report["report.md<br/>what, why, and one exact change for each"]
+    files -->|"only read"| sessions
+    sessions <-->|"keeps and searches"| index
+    sessions -->|"asks"| ph
+    sessions -->|"draws"| screens
+    sessions -->|"prints"| commands
+    files -->|"only read"| shorten
+    shorten -->|"short texts"| agent
+    agent -->|"writes"| report
 ```
 
 The index is a database file that makes the search fast. Deleting it loses nothing, it is made again. The skill does not use the viewer: they only read the same files.
@@ -227,11 +229,19 @@ viewer/target/release/sessions find "make lint"
 
 The viewer counts and finds. To say why something goes wrong, somebody has to read, and that is work for a model. A skill is a page of instructions that an agent follows.
 
-```
- you ask ──▶ shorten.py cuts     ──▶ the agent reads   ──▶ it opens the    ──▶ report.md, and
-             each session of         every text, oldest    project to          the three costliest
-             one project to          first                 confirm each        findings in the chat
-             a short text                                  cause
+```mermaid
+sequenceDiagram
+    actor You
+    participant Agent as Your agent
+    participant Shorten as shorten.py
+    participant Project as The project
+    You->>Agent: what keeps going wrong here?
+    Agent->>Shorten: project folder and days
+    Shorten-->>Agent: one short text for each session
+    Agent->>Agent: reads every text, oldest first
+    Agent->>Project: opens the files to confirm each cause
+    Project-->>Agent: scripts, configuration, tests
+    Agent-->>You: report.md, and the three costliest findings
 ```
 
 This lets Claude Code do it on the made-up bakery. It starts Claude Code, takes one to two minutes, prints nothing until it is done, and counts towards the limits of your Claude plan.
