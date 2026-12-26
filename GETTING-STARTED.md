@@ -1,6 +1,6 @@
 # Getting started with sessions and the friction skill
 
-READERLINE
+> **Read by a fresh agent** that had only this guide and got through from top to bottom on 26 December 2026, READERTIME. It could not try what needs your real sessions, your ph, an install, a push or the mouse: the signs of live sessions, the jump with ctrl-o in ph, the skill on a project of yours, and the numbers about your own history. What stands there comes from the builder.
 
 ## 1. What it is
 
@@ -43,7 +43,7 @@ The index is a database file that makes the search fast. Deleting it loses nothi
 
 You need `make` and Rust (`cargo`), which are on this Mac. Nothing here touches your own sessions.
 
-**Make the sessions and open the viewer.** The second command also builds the program the first time, about one minute. After that it opens at once.
+**Make the sessions and open the viewer.** The first time, the second command builds the program before anything is drawn, about one minute. After that it opens at once.
 
 ```sh
 make -C friction-miner try-demo
@@ -52,7 +52,7 @@ make -C friction-miner try
 
 The first command says `16 made-up sessions, 2 helpers and the project bakery are in tmp/guide`. The second fills the terminal with the picture above. At the left are the sessions, newest first, each with its project, the number of calls (what the agent ran or opened), the failed ones in red, and its age. The sign says which agent: `◆` Claude Code, `▣` Codex, `»` Copilot. At the right is the session you are on, if the terminal has 100 columns or more. **F1 explains every key and sign**, and Escape closes it.
 
-**Search.** Type `eslint`. Five sessions stay. `1×` says how often the word is in each, and the right side shows the place:
+**Search.** Type `eslint`. Five sessions stay. `1×` or `2×` says how often the word is in each, and the right side shows the place:
 
 ![The search for eslint](docs/pictures/search.png)
 
@@ -62,7 +62,7 @@ The first command says `16 made-up sessions, 2 helpers and the project bakery ar
 
 Escape goes back to the list, a second Escape clears the search, and Escape with nothing typed ends the viewer. So does ctrl-c, anywhere.
 
-**Then open your own.** The very first time, the program reads all your sessions into its index. The newest are there after a few seconds and you can work with them. The rest took 5 to 17 minutes for tens of GB, and the index takes about 4 GB.
+**Then open your own.** Your index exists already, made on 25 December, so only what is new since then is read. Should you ever delete it, the next start reads everything again: the newest sessions are there after a few seconds, the rest took 5 to 17 minutes for tens of GB. The index takes about 4 GB.
 
 ```sh
 make -C friction-miner sessions
@@ -93,7 +93,7 @@ claude --resume 6513270e-269e-4d37-b2a7-4de452e6b438
 
 Do not run this one: the session is made up and Claude Code does not know it.
 
-*Verified: the message, READERMARK. The jump in ph, by the builder in a separate ph, 2026-12-26.*
+*Verified: the message, run by a fresh agent on 2026-12-26. The jump in ph, by the builder in a separate ph, 2026-12-26.*
 
 ### Search everything, and narrow it
 
@@ -110,7 +110,7 @@ Words find what you said, what the agent said, what it ran, what it wrote into f
 
 Try `tides is:failed`. Two sessions stay, one of Codex and one of Copilot: the same missing module in two different agents.
 
-*Verified: READERMARK.*
+*Verified: run by a fresh agent on 2026-12-26.*
 
 ### Read a session quickly
 
@@ -126,15 +126,15 @@ In an open session these keys jump to what matters:
 
 Try it: type `"12.5 cents"`, with the quotes, press Enter, then `f`. You stand on `npm test`, and under it is `expected 1250 but got 12.5`.
 
-*Verified: READERMARK.*
+*Verified: run by a fresh agent on 2026-12-26.*
 
 ### See what helpers did
 
-A helper is a second agent that a session starts for a part of the work, also called a subagent. Type `midnight` and press the right arrow. The two helpers come out below the session, and each opens like any other. The left arrow hides them.
+A helper is a second agent that a session starts for a part of the work, also called a subagent. Type `midnight` and press the right arrow. The two helpers come out below the session, and each opens like any other. What an agent wrote to its helper stands there under "a program" and not under "you". The left arrow hides them.
 
 ![Two helpers below their session](docs/pictures/helpers.png)
 
-*Verified: READERMARK.*
+*Verified: run by a fresh agent on 2026-12-26.*
 
 ### Insights: what fails, what waits, when you work
 
@@ -142,21 +142,21 @@ Press Tab in the list. The arrows left and right change the time range, and filt
 
 ![Insights](docs/pictures/insights.png)
 
-*Verified: READERMARK.*
+*Verified: run by a fresh agent on 2026-12-26.*
 
 ### Usage: tokens and what they would cost
 
-Press Tab once more. The dollars are what the tokens would cost at the public prices of the makers on 25 December 2026. If you pay for a plan, your bill is something else.
+Press Tab once more. "Written" and "cached" in the printed table are tokens written to the cache of the provider and read from it, which cost less than new input or a little more. The dollars are what the tokens would cost at the public prices of the makers on 25 December 2026. If you pay for a plan, your bill is something else.
 
 ![Usage](docs/pictures/usage.png)
 
-*Verified: READERMARK. On your real sessions the tokens of 14 days are within 0.005% of `ccusage`, a common counter of tokens, reported by the builder.*
+*Verified: run by a fresh agent on 2026-12-26. On your real sessions the tokens of 14 days are within 0.005% of `ccusage`, a common counter of tokens, reported by the builder.*
 
-### Stars
+### Stars, and sessions without a person
 
-ctrl-s puts a star on the session you are on, or takes it away. Type `is:starred` to see only those.
+ctrl-s puts a star on the session you are on, or takes it away. Type `is:starred` to see only those. The list leaves out runs that a script started and nobody sat at. ctrl-r shows them too, with the helpers, and hides them again.
 
-*Verified: READERMARK.*
+*Verified: run by a fresh agent on 2026-12-26.*
 
 ### Watch a session that is still going
 
@@ -168,7 +168,7 @@ make -C friction-miner try-more
 
 After about two seconds a new call and the sentence `The invoice has all five pages now.` appear. This changed the numbers a little, so make the sessions anew before you go on: `make -C friction-miner try-demo`.
 
-*Verified: READERMARK.*
+*Verified: run by a fresh agent on 2026-12-26.*
 
 ### Without the viewer, for scripts and agents
 
@@ -195,7 +195,7 @@ make -C friction-miner try ARGS="show 5a24"
 make -C friction-miner try ARGS="usage p:bakery"
 ```
 
-The second one ends like this:
+The second one prints:
 
 ```
                                    input   written    cached    output  list price
@@ -221,7 +221,7 @@ On your own sessions, call the program itself:
 viewer/target/release/sessions find "make lint"
 ```
 
-*Verified: READERMARK.*
+*Verified: run by a fresh agent on 2026-12-26.*
 
 ### The friction skill: why does it keep going wrong?
 
@@ -248,7 +248,7 @@ A model words it differently each time. This is from one run:
 >
 > **`make lint` cannot run.** It failed in all 5 sessions that tried it, because ESLint is neither declared nor installed.
 
-The whole report, with the places and the exact changes, is in `tmp/friction/report.md`. It changes nothing in the project until you say which.
+The whole report, with the places and the exact changes, is in `tmp/friction/report.md`. It changes nothing in the project. This command ends after its answer, so to have a change made, give the report to an agent in that project. In a session of your own you just answer.
 
 For a project of your own, paste this into a session of Claude Code, Codex or Copilot, with your folder in it. The texts that it reads go to the provider of that agent's model, so for work projects use one that is allowed there.
 
@@ -256,7 +256,7 @@ For a project of your own, paste this into a session of Claude Code, Codex or Co
 Follow skills/friction/SKILL.md for the project /path/to/your/project and the last 14 days.
 ```
 
-*Verified: READERMARK. On a made-up test set with 16 known causes it found all 16, reported by the builder. Nobody has run it on your real sessions.*
+*Verified: run by a fresh agent on 2026-12-26. On a made-up test set with 16 known causes it found all 16, reported by the builder. Nobody has run it on your real sessions.*
 
 ## 5. Decisions made without you
 
@@ -286,6 +286,7 @@ Follow skills/friction/SKILL.md for the project /path/to/your/project and the la
 - If the Mac has not used the files for a while, the first list can take up to 5 seconds. Then it is about 1 second, and keys answer in 4 to 15 ms.
 - A folder that can't be read is passed over in silence.
 - Codex changed its format over time. A session that mixes the old and the new one may show a call twice or not at all.
+- One model can stand under two spellings, `gpt-6.2-astra` in a session and `gpt-6-2-astra` in usage.
 - `cafe` finds `café`, but does not highlight it.
 - Models without a public price show "no price" and are missing in the sum.
 - Copying text with the mouse needs the key that your terminal uses to pass the mouse by, because the viewer takes clicks.
