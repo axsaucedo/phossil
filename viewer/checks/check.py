@@ -298,7 +298,7 @@ def it_opens_no_connection_and_writes_only_its_index():
 
 @check("program")
 def live_panes_of_ph_and_the_way_there():
-    """A ph of our own, in a folder of its own, with fake agents. The owner's ph is never spoken to."""
+    """A ph of our own, in a folder of its own, with fake agents. A real ph is never spoken to."""
     real = shutil.which("ph"); work = pathlib.Path(tempfile.mkdtemp(prefix="p", dir=ROOT / "tmp")); daemon = None
     try:
         for d in ("h/.ph", "conf/sessions"): (work / d).mkdir(parents=True)
