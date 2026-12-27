@@ -67,6 +67,9 @@ count: ## count commits that change the product, its checks and records
 holdout: ## run the holdout checks (not for builders), all or ONLY="test_..."
 	@python3 -B holdout/checks/run.py $(ONLY)
 
+film: build try-demo ## draw the films of the README again, from the real program on made-up sessions
+	@$(PYTHON) -B docs/film.py
+
 check: lint test holdout check-viewer ## every check that needs no real session, one after the other
 
 clean: ## remove what was built and written: tmp and viewer/target
