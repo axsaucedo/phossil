@@ -15,7 +15,7 @@ On made-up sessions, as large as two of your weeks:
 It opens the browser. Ctrl-C ends it. While it runs, the same search in a ph pane beside it:
 
 ```sh
-~/.pyenv/versions/3.13.6/bin/python3 .github/adrs/002-friction-with-agents/research/spikes/viewer/pane.py
+python3 .github/adrs/002-friction-with-agents/research/spikes/viewer/pane.py
 ```
 
 ## The six questions

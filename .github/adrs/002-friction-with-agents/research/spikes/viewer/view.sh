@@ -1,6 +1,6 @@
 #!/bin/sh
 # view.sh [small] : the viewer on made-up sessions, in the browser. Ctrl-C ends it. The large archive is used if it is there.
-here=$(dirname "$0"); repo=$(git -C "$here" rev-parse --path-format=absolute --git-common-dir); T=${repo%/.git}/tmp/trials; py=~/.pyenv/versions/3.13.6/bin/python3
+here=$(dirname "$0"); repo=$(git -C "$here" rev-parse --path-format=absolute --git-common-dir); T=${repo%/.git}/tmp/trials; py=python3
 size=big; [ "$1" = small ] || [ ! -d "$T/homes/agentsview-big" ] && size=small
 if [ ! -d "$T/homes/agentsview-$size" ]; then $py "$here/make_archive.py" "$T/homes/agentsview-small" 0.05; fi
 mkdir -p "$T/homes/agentsview-$size-repo"

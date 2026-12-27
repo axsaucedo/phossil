@@ -35,7 +35,7 @@ DuckDB has no index for text that grows with the data, so a search reads the col
 
 ## What the extension needed
 
-It is on the branch `viewer-reads` in `agent_data_duckdb`, five commits, not pushed. All 24 test files pass, three of them new.
+It is on the branch `viewer-reads` in `../agent_data_duckdb`, five commits, not pushed. All 24 test files pass, three of them new.
 
 | Change | Why |
 |---|---|

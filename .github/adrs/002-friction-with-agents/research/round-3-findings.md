@@ -50,5 +50,5 @@ The numbers, the comparison and the changes to the extension are in [the spike n
 - The canvas. This draws all sessions on a time line and has never been run:
 
 ```sh
-tmp/target/release/stage run examples/tui/.venv/bin/python3 .github/adrs/002-friction-with-agents/research/spikes/terminal/canvas.py tmp/trials/term/vbig.duckdb
+../engine-2d/tmp/target/release/stage run ../agent_data_duckdb/examples/tui/.venv/bin/python3 .github/adrs/002-friction-with-agents/research/spikes/terminal/canvas.py tmp/trials/term/vbig.duckdb
 ```

@@ -44,6 +44,6 @@ On your whole history, an archive of tens of thousands of files and tens of GB, 
 
 ## What waits for you
 
-1. **`agent_data`.** The readers are on the branch `viewer-reads` in `.github/worktrees/viewer-reads`. It is not pushed. The viewer builds from that folder, so it must stay until you say how to publish it: push the branch, open a pull request, or keep it local.
+1. **`agent_data`.** The readers are on the branch `viewer-reads` in `../agent_data_duckdb/.github/worktrees/viewer-reads`. It is not pushed. The viewer builds from that folder, so it must stay until you say how to publish it: push the branch, open a pull request, or keep it local.
 2. **A download**, only for the normal build of the DuckDB extension: `cargo update --workspace` once, for its lock file. The viewer needs none.
-3. **Whether `sessions` goes into your path.** `make -C friction-miner install` puts it into `~/.local/bin`.
+3. **Whether `sessions` goes into your path.** `make install` puts it into `~/.local/bin`.

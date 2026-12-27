@@ -1,7 +1,7 @@
 #!/bin/sh
 # sessions.sh [small] : the viewer in this pane, on made-up sessions, with three fake agents in a ph of its own. Ctrl-C ends it all.
 here=$(dirname "$0"); root=$(git -C "$here" rev-parse --path-format=absolute --git-common-dir); T=${root%/.git}/tmp/trials
-py=examples/tui/.venv/bin/python3; ext=$T/term/after/agent_data.duckdb_extension
+py=../agent_data_duckdb/examples/tui/.venv/bin/python3; ext=$T/term/after/agent_data.duckdb_extension
 home=$T/homes/agentsview-big; db=$T/term/demo.duckdb
 if [ "$1" = small ] || [ ! -d "$home" ]; then home=$T/term/small; db=$T/term/small.duckdb; [ -d "$home" ] || $py "$here/../viewer/make_archive.py" "$home" 0.05; fi
 [ -f "$ext" ] || { echo "The extension is not built: $ext"; exit 1; }

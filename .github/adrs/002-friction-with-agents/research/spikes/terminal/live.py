@@ -2,7 +2,7 @@
 The owner's ph is never spoken to: socket, folder and home are all in WORK."""
 import base64, os, pathlib, signal, subprocess, sys, time
 import duckdb
-work, home, db = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]; real = "~/.local/bin/ph"
+work, home, db = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]; real = "ph"
 for d in ("h", "conf/sessions"): (work / d).mkdir(parents=True, exist_ok=True)
 subprocess.run(["/usr/bin/clang", "-O1", "-o", work / "claude", pathlib.Path(__file__).with_name("fake_claude.c")], check=True)
 env = {"HOME": str(work / "h"), "PATH": "/usr/bin:/bin", "SHELL": "/bin/sh", "TMPDIR": str(work), "LANG": "en_US.UTF-8", "TERM": "xterm-256color", "PH_SOCK": str(work / "s"), "PH_DIR": str(work / "h/.ph"), "CLAUDE_CONFIG_DIR": str(work / "conf")}
