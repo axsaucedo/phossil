@@ -15,28 +15,27 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 ROWS, FONT, WIDE, HIGH = 50, 13, 7.8, 18
 GROUND, INK = "#140a1f", "#e6dff0"
-# The checkout that the walkthrough names, so that its commands and its pictures agree, also when this runs in a worktree.
-AT = "friction-miner"
-SPAN = f"--home {AT}/tmp/demo --since 2026-12-07 --until 2026-12-20"
+# The commands are those of the walkthrough, and run at the root of the repository as they do there.
+SPAN = "--home tmp/demo --since 2026-12-07 --until 2026-12-20"
 # name: (columns, command)
 PICTURES = {
-    "01-report": (150, f'make -C {AT} run ARGS="report {SPAN}"'),
-    "02-show-text": (110, f'make -C {AT} run ARGS="show f9109648 --text {SPAN}"'),
-    "03-corrected": (132, f'make -C {AT} run ARGS="groups --signal corrected {SPAN}"'),
-    "04-corrected-text": (110, f'make -C {AT} run ARGS="show 65fcd4b4 --text {SPAN}"'),
-    "05-compare": (110, f'make -C {AT} run ARGS="compare --home {AT}/tmp/demo --before 2026-12-07..2026-12-13 --after 2026-12-14..2026-12-20"'),
-    "06-waiting": (90, f'make -C {AT} run ARGS="waiting {SPAN}"'),
-    "07-streak": (132, f'make -C {AT} run ARGS="groups --signal streak {SPAN}"'),
-    "08-refusals": (90, f'make -C {AT} run ARGS="refusals {SPAN}"'),
-    "09-calls": (120, f'make -C {AT} run ARGS="calls {SPAN}"'),
-    "10-sessions": (100, f'make -C {AT} run ARGS="sessions {SPAN}"'),
-    "11-tokens": (90, f'make -C {AT} run ARGS="tokens --agent claude {SPAN}"'),
-    "12-ccusage": (120, f'CLAUDE_CONFIG_DIR={AT}/tmp/demo/.claude /usr/bin/sandbox-exec -f {AT}/friction.sb ~/.local/bin/ccusage claude daily --offline --since 20261207 --until 20261220'),
-    "13-narrow": (132, f'make -C {AT} run ARGS="groups --agent codex --project lighthouse {SPAN}"'),
-    "14-json": (100, f"make -C {AT} run ARGS=\"groups --json {SPAN}\" | /usr/bin/jq -c '.rows[] | [.id, .target, .sessions]'"),
-    "15-secret": (110, f'/usr/bin/grep -c made-up- {AT}/tmp/demo/.claude/projects/-work-bakery/c40bake.jsonl; make -C {AT} run ARGS="show a0d32ee8 {SPAN}"; make -C {AT} run ARGS="report --json {SPAN}" | /usr/bin/grep -c made-up-'),
-    "16-sandbox": (110, f"/usr/bin/sandbox-exec -f {AT}/friction.sb /usr/bin/touch {AT}/tmp/leak; /usr/bin/sandbox-exec -f {AT}/friction.sb /usr/bin/curl -sS https://example.com; /usr/bin/curl -sS -o {AT}/tmp/page -w '%{{http_code}}\\n' https://example.com"),
-    "17-test": (110, f"make -C {AT} test"),
+    "01-report": (150, f'make run ARGS="report {SPAN}"'),
+    "02-show-text": (110, f'make run ARGS="show f9109648 --text {SPAN}"'),
+    "03-corrected": (132, f'make run ARGS="groups --signal corrected {SPAN}"'),
+    "04-corrected-text": (110, f'make run ARGS="show 65fcd4b4 --text {SPAN}"'),
+    "05-compare": (110, f'make run ARGS="compare --home tmp/demo --before 2026-12-07..2026-12-13 --after 2026-12-14..2026-12-20"'),
+    "06-waiting": (90, f'make run ARGS="waiting {SPAN}"'),
+    "07-streak": (132, f'make run ARGS="groups --signal streak {SPAN}"'),
+    "08-refusals": (90, f'make run ARGS="refusals {SPAN}"'),
+    "09-calls": (120, f'make run ARGS="calls {SPAN}"'),
+    "10-sessions": (100, f'make run ARGS="sessions {SPAN}"'),
+    "11-tokens": (90, f'make run ARGS="tokens --agent claude {SPAN}"'),
+    "12-ccusage": (120, f'CLAUDE_CONFIG_DIR="$PWD/tmp/demo/.claude" /usr/bin/sandbox-exec -f friction.sb ccusage claude daily --offline --since 20261207 --until 20261220'),
+    "13-narrow": (132, f'make run ARGS="groups --agent codex --project lighthouse {SPAN}"'),
+    "14-json": (100, f"make run ARGS=\"groups --json {SPAN}\" | /usr/bin/jq -c '.rows[] | [.id, .target, .sessions]'"),
+    "15-secret": (110, f'/usr/bin/grep -c made-up- tmp/demo/.claude/projects/-work-bakery/c40bake.jsonl; make run ARGS="show a0d32ee8 {SPAN}"; make run ARGS="report --json {SPAN}" | /usr/bin/grep -c made-up-'),
+    "16-sandbox": (110, f"/usr/bin/sandbox-exec -f friction.sb /usr/bin/touch tmp/leak; /usr/bin/sandbox-exec -f friction.sb /usr/bin/curl -sS https://example.com; /usr/bin/curl -sS -o tmp/page -w '%{{http_code}}\\n' https://example.com"),
+    "17-test": (110, f"make test"),
 }
 BASE = ["#2b1d3a", "#ff6b81", "#7fdb9a", "#f5c76b", "#7aa2ff", "#d48cff", "#6fd6e0", INK]
 SGR = re.compile(r"\x1b\[([\d;]*)m|\x1b(?:\[[\d;?]*[A-Za-z]|\][^\x07]*\x07|.)")

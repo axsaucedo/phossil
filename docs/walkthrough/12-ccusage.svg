@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="968" height="604" viewBox="0 0 968 604" font-family="ui-monospace, Menlo, monospace" font-size="13">
-<title>CLAUDE_CONFIG_DIR=$PWD/tmp/demo/.claude sandbox-exec -f friction.sb ccusage claude daily --offline --since 20261207 --until 20261220</title>
+<title>CLAUDE_CONFIG_DIR=&quot;$PWD/tmp/demo/.claude&quot; /usr/bin/sandbox-exec -f friction.sb ccusage claude daily --offline --since 20261207 --until 20261220</title>
 <rect width="100%" height="100%" rx="8" fill="#140a1f"/>
 <text x="16.0" y="45" textLength="358.8" xml:space="preserve" fill="#e6dff0">╭────────────────────────────────────────────╮</text>
 <text x="16.0" y="63" textLength="358.8" xml:space="preserve" fill="#e6dff0">│                                            │</text>
