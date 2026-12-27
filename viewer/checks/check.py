@@ -310,8 +310,8 @@ def live_panes_of_ph_and_the_way_there():
         link = pathlib.Path(tempfile.mkdtemp(prefix="ph")) / "w"; link.symlink_to(work); env["PH_SOCK"] = f"{link}/s"
         (work / "ph").write_text("#!/bin/sh\nexec /usr/bin/env -i " + " ".join(f"{k}='{v}'" for k, v in env.items()) + f" {real} \"$@\"\n"); (work / "ph").chmod(0o755); ph = lambda *a: subprocess.run([work / "ph", *a], capture_output=True, text=True, timeout=90).stdout
         ids = [s["id"] for s in ask("find", "a:claude", "--limit", "6")["sessions"]][3:5]; daemon = subprocess.Popen([real, "daemon", env["PH_SOCK"], f"{work}/h/.ph/layout.json", f"{work}/h/.ph/log.jsonl"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.5)
-        say = base64.b64encode(b"May I delete the old backup?").decode(); ph("new", "--", str(work / "claude"), ids[0], "blocked", "question", say); ph("new", "--", str(work / "claude"), ids[1], "working")
-        v = view(ph=str(work / "ph")); v.until("waits for you", 60).until("May I delete the old backup?"); assert "●" in v.line(3), v.screen(); v.key("\x0f"); v.until("went to p1"); assert [p["pane"] for p in json.loads(ph("ls", "--json")) if p["focused"]] == ["p1"]
+        say = base64.b64encode(b"May I delete the old backup?").decode(); asks = ph("new", "--", str(work / "claude"), ids[0], "blocked", "question", say).strip(); assert asks; ph("new", "--", str(work / "claude"), ids[1], "working")
+        v = view(ph=str(work / "ph")); v.until("waits for you", 60).until("May I delete the old backup?"); assert "●" in v.line(3), v.screen(); v.key("\x0f"); v.until(f"went to {asks}"); assert [p["pane"] for p in json.loads(ph("ls", "--json")) if p["focused"]] == [asks]
         v.key("is:live"); v.until(lambda s: " 2 sessions" in s); v.end()
     finally:
         if daemon: daemon.terminate(); daemon.wait(10)
