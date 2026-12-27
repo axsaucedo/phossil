@@ -90,6 +90,8 @@ ln -s "$PWD/skills/friction" ~/.agents/skills/friction     # Codex and Copilot
 
 ## What it keeps, and where
 
+It reads the sessions in `~/.claude`, `~/.codex` and `~/.copilot`, and those of the Claude desktop app in `~/Library/Application Support/Claude`. `CLAUDE_CONFIG_DIR` and `CODEX_HOME` add a folder.
+
 Its index is `~/Library/Caches/agent-sessions/index.db`, readable by you only. **It holds all that was said in all your sessions, those of your private folders too.** Delete the folder at any time, and it is made again:
 
 ```sh
