@@ -261,9 +261,9 @@ flowchart LR
     skill["The friction skill"] --> bench["Test sets with known causes<br/>graded, 16 of 16 on the easy one"] --> thin
 ```
 
-**What there is.** 34 checks start the real program in a real terminal line, press keys, and read the screen and the JSON. None tests a function by itself. They are run by hand with `make check-viewer`, take about two and a half minutes, and all passed on 26 December. Nothing runs them by itself when something is pushed.
+**What there is.** 35 checks start the real program in a real terminal line, press keys, and read the screen and the JSON. None tests a function by itself. They are run by hand with `make check-viewer`, take about two and a half minutes, and all passed on 26 December. Nothing runs them by itself when something is pushed.
 
-**What is strong.** For 20 of them the right answer comes from somebody else. The session files are read again by other code, tokens are compared with ccusage, a common counter, calls and failures with version 1, and macOS itself says that no connection was opened. On one real history the tokens of 14 days were within 0.005% of ccusage.
+**What is strong.** For 21 of them the right answer comes from somebody else. The session files are read again by other code, tokens are compared with ccusage, a common counter, calls and failures with version 1, and macOS itself says that no connection was opened. On one real history the tokens of 14 days were within 0.005% of ccusage.
 
 **What is thin.**
 

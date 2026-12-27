@@ -317,6 +317,13 @@ def live_panes_of_ph_and_the_way_there():
         if daemon: daemon.terminate(); daemon.wait(10)
         shutil.rmtree(work, ignore_errors=True)
 
+@check("os")
+def the_short_texts_of_the_skill_are_readable_by_their_owner_only():
+    """They hold what was typed, like the index."""
+    home = WORK / "h41"; claude("dddd4141", "count the oysters", ("say", "nine"), home=home); out = WORK / "short" / "texts"
+    done = subprocess.run([sys.executable, "-B", ROOT / "skills/friction/shorten.py", "/work/own/check", "3", out, "--home", home], capture_output=True, text=True, timeout=60); assert done.returncode == 0, done.stderr
+    [text] = out.iterdir(); assert "count the oysters" in text.read_text(); assert [oct(p.stat().st_mode & 0o777) for p in (out, text)] == ["0o700", "0o600"], [oct(p.stat().st_mode) for p in (out, text)]
+
 @check("ours")
 def mistakes_are_told_in_a_sentence():
     for args in (["--zz"], ["show"], ["show", "nosuch"], ["find", "x", "--limit", "many"]):

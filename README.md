@@ -125,7 +125,7 @@ Every check starts a real program from outside, on made-up sessions, and says wh
 
 | Command | Checks | Whose answer | Time |
 |---|---|---|---|
-| `make check-viewer` | 34 of 34 | 20 from somebody else: the session files read again by other code (13), another program run live (3), macOS (3), a published price example (1). 14 are our own rule | 2.5 minutes |
+| `make check-viewer` | 35 checks | 21 from somebody else: the session files read again by other code (13), another program run live (3), macOS (4), a published price example (1). 14 are our own rule | 2.5 minutes |
 | `make test` | 85 of 85, for `friction` | 23 from somebody else: ccusage or `jq` (15), copied sets with answer keys (4), macOS (4). 62 are our own rule | 46 seconds |
 | `make holdout` | 37 of 37, for `friction`, written apart from its code | 6 from somebody else, 31 our own rule | 48 seconds |
 | `make lint` | passes | the list in [FORBIDDEN.md](FORBIDDEN.md), and ruff if it is there | a second |

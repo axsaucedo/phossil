@@ -7,6 +7,7 @@ since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=
 def folder(r):
     """The working folder a record names. All three agents write it, in three places."""
     return r.get("cwd") or (r.get("payload") or {}).get("cwd") or ((r.get("data") or {}).get("context") or {}).get("cwd")
+os.umask(0o077)  # the texts hold what was typed, so only their owner may read them
 os.makedirs(out, exist_ok=True)
 
 def cut(s, n):
