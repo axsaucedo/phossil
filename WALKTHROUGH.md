@@ -349,7 +349,7 @@ make check-live
 - **Some sleeps are missed.** A sleep inside a script of Claude Code's `REPL` tool is not seen.
 - **There is no screen to click through, and no colour.** It prints plain text.
 
-Only you can judge whether the top groups are worth fixing, whether the corrections it finds are real ones, and whether a model may read message text in a version 2. That last question is open in [docs/DECISIONS.md](docs/DECISIONS.md).
+Only you can judge whether the top groups are worth fixing, whether the corrections it finds are real ones, and whether a model may read message text in a version 2. That last question is open.
 
 ## If something looks wrong
 
