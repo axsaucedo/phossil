@@ -5,6 +5,7 @@ HERE = pathlib.Path(__file__).resolve().parent; ROOT = HERE.parent.parent; sys.p
 from pane import Pane
 PROGRAM = os.path.abspath(sys.argv[1]); WORK = pathlib.Path(tempfile.mkdtemp(prefix="check-", dir=ROOT / "tmp")); HOME = WORK / "home"; INDEX = WORK / "index.db"
 CHECKS = []; ESC = chr(27)
+class NotHere(Exception): """A program that a check needs is missing on this machine."""
 def check(source):
     def keep(f): CHECKS.append((f.__name__.replace("_", " "), source, f)); return f
     return keep
@@ -299,7 +300,9 @@ def it_opens_no_connection_and_writes_only_its_index():
 @check("program")
 def live_panes_of_ph_and_the_way_there():
     """A ph of our own, in a folder of its own, with fake agents. A real ph is never spoken to."""
-    real = shutil.which("ph"); work = pathlib.Path(tempfile.mkdtemp(prefix="p", dir=ROOT / "tmp")); daemon = None
+    real = shutil.which("ph"); missing = [name for name, there in (("ph", real), ("/usr/bin/clang", os.path.exists("/usr/bin/clang"))) if not there]
+    if missing: raise NotHere(" and ".join(missing))
+    work = pathlib.Path(tempfile.mkdtemp(prefix="p", dir=ROOT / "tmp")); daemon = None
     try:
         for d in ("h/.ph", "conf/sessions"): (work / d).mkdir(parents=True)
         subprocess.run(["/usr/bin/clang", "-O1", "-o", work / "claude", HERE / "fake_claude.c"], check=True); env = {"HOME": f"{work}/h", "PATH": "/usr/bin:/bin", "SHELL": "/bin/sh", "TMPDIR": str(work), "LANG": "en_US.UTF-8", "TERM": "xterm-256color", "PH_DIR": f"{work}/h/.ph", "CLAUDE_CONFIG_DIR": f"{work}/conf"}
@@ -323,13 +326,14 @@ def mistakes_are_told_in_a_sentence():
     assert v.end() == 0
 
 def main():
-    names = sys.argv[2:]; bad = 0; sources = collections.Counter(); subprocess.run([sys.executable, "-B", HERE / "archive.py", HOME, "0.03", "7"], check=True); run("index")
+    names = sys.argv[2:]; bad = 0; skipped = 0; sources = collections.Counter(); subprocess.run([sys.executable, "-B", HERE / "archive.py", HOME, "0.03", "7"], check=True); run("index")
     try:
         for name, source, f in CHECKS:
             if names and not any(n in name for n in names): continue
             began = time.time()
             try: f(); print(f"ok    {name}  ({source}, {time.time() - began:.1f} s)", flush=True); sources[source] += 1
+            except NotHere as e: skipped += 1; print(f"SKIP  {name}  ({source}): it needs {e}, not found here", flush=True)
             except Exception: bad += 1; print(f"FAIL  {name}  ({source})\n{chr(10).join(line.rstrip(" │") for line in traceback.format_exc().splitlines() if line.strip(" │^~"))[-4000:]}", flush=True)
     finally: shutil.rmtree(WORK, ignore_errors=True)
-    print(f"{sum(sources.values())} of {sum(sources.values()) + bad} checks of the viewer passed\nby source of the expected answer: " + ", ".join(f"{k} {v}" for k, v in sorted(sources.items()))); sys.exit(bool(bad))
+    print(f"{sum(sources.values())} of {sum(sources.values()) + bad} checks of the viewer passed{f', {skipped} skipped' if skipped else ''}\nby source of the expected answer: " + ", ".join(f"{k} {v}" for k, v in sorted(sources.items()))); sys.exit(bool(bad))
 if __name__ == "__main__": main()

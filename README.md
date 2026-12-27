@@ -131,7 +131,7 @@ Every check starts a real program from outside, on made-up sessions, and says wh
 | `make lint` | passes | the list in [FORBIDDEN.md](FORBIDDEN.md), and ruff if it is there | a second |
 
 ```sh
-make check-viewer   # needs Rust and Python 3; one check also runs ccusage
+make check-viewer   # needs Rust and Python 3; one check also runs ccusage, and one needs ph and clang and is skipped without them
 make test           # needs Python 3, jq, ccusage and macOS sandbox-exec
 make holdout
 make check          # lint and all three
