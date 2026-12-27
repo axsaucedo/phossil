@@ -64,7 +64,7 @@ These decisions shape everything else.
 
 2. **A viewer in the terminal, not in the browser.** AgentsView is a finished viewer in the browser. This one is for people who live in a terminal. What that gains, inside the terminal multiplexer [ph](https://github.com/axsaucedo/phactory), is live panes: which agent waits for you, and one key to go there. What it loses is AgentsView's long list of other agents and its features that use a model.
 
-3. **Rust, not Python.** The trial version was 500 lines of Python and worked. Rust won since it gives one file with nothing beside it, and the readers are written in it too, so they are built in and not called from outside. The price is more code, and about 40 seconds for a build.
+3. **Rust, not Python.** The trial version was 500 lines of Python and worked. Rust won since it gives one file with nothing beside it, and the readers are written in it too, so they are built in and not called from outside. The price is more code, and about a minute and a half for a build.
 
 4. **SQLite for the index, not DuckDB.** DuckDB is what the readers were made for, so it was the natural choice. It lost for two reasons: only one program at a time can have the file open while one writes, so two viewers would block each other, and it looks through all text for each search. SQLite answers in 4 to 67 milliseconds on an archive of tens of thousands of files and tens of GB. DuckDB stays the better tool for questions of your own in SQL.
 
@@ -233,7 +233,7 @@ The program is in `viewer/src`. A new filter, column or screen is a change there
 
 ### Let the skill look for causes
 
-This lets Claude Code follow the skill on the made-up bakery. It takes one to two minutes and counts towards the limits of your plan:
+This lets Claude Code follow the skill on the made-up bakery. It takes a few minutes and counts towards the limits of your plan:
 
 ```sh
 make try-friction
@@ -261,7 +261,7 @@ flowchart LR
     skill["The friction skill"] --> bench["Test sets with known causes<br/>graded, 16 of 16 on the easy one"] --> thin
 ```
 
-**What there is.** 35 checks start the real program in a real terminal line, press keys, and read the screen and the JSON. None tests a function by itself. They are run by hand with `make check-viewer`, take about two and a half minutes, and all passed on 26 December. Nothing runs them by itself when something is pushed.
+**What there is.** 35 checks start the real program in a real terminal line, press keys, and read the screen and the JSON. None tests a function by itself. They are run by hand with `make check-viewer`, take about two and a half minutes, and passed on 27 December. Nothing runs them by itself when something is pushed.
 
 **What is strong.** For 21 of them the right answer comes from somebody else. The session files are read again by other code, tokens are compared with ccusage, a common counter, calls and failures with version 1, and macOS itself says that no connection was opened. On one real history the tokens of 14 days were within 0.005% of ccusage.
 
