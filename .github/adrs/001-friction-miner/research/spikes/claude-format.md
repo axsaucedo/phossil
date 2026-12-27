@@ -14,8 +14,8 @@ Names for the fixed lists come from the published Claude Code program and from t
 
 **Refusals (c).** `toolDenialKind` says who refused, on the same record as the result. All such results also carry `is_error: true`, so they are counted twice unless they are taken out of failures first.
 
-| `toolDenialKind` | Count | Who |
-|---|---|---|
+| `toolDenialKind` | Who |
+|---|---|
 | `permission-rule` | a rule |
 | `automode-blocked` | the automatic classifier |
 | `user-rejected` | the owner |
@@ -39,11 +39,12 @@ Everything else is injected: `task-notification`, `peer` and `coordinator` origi
 
 ## What broke
 
+- **Records are copied between files.** Many records repeat a `uuid` seen elsewhere. Only some carry `forkedFrom`. Most are whole subagent files copied under another session. The reader has to drop repeated `uuid` values over all files, oldest file first.
 - **Calls inside calls.** Some calls are made by a `REPL` script. Each is a record of its own with model `<synthetic>`, no tokens, and the outer call in `ranByToolUseId`. They are real calls and count for failures. Their token share has to come from the outer call. `tokens.py` does not do that yet.
 - **The flag is not the whole truth.** Some unflagged shell results have a line that reads as an error, by a loose pattern. Some web answers have a code of 400 or more. Some background tasks end as failed, which is only told in a later notice.
 - **The flag is also too wide.** Some flagged results say the call was not run, mostly because a message came first. Some were blocked by the program, with no `toolDenialKind`. Neither is a failure of the work.
 - **Lines are not in time order.** Some records are older than the line before. Sort by `timestamp`, then by line.
-- **A no and a stop at the prompt look the same.** Both give `user-rejected`. No refusal in this window carried a typed reason.
+- **A no and a stop at the prompt look the same.** Both give `user-rejected`. No refusal that was seen carried a typed reason.
 - **"Human" can be an agent.** Some longer typed messages also stand word for word in a shell command of an agent, so an agent typed them into a terminal. Origin does not show it.
 
 ## A rule for corrections (e)
@@ -54,8 +55,6 @@ A small part of the messages match, and fewer are left after dropping the first 
 
 ## A cause key (g)
 
-
-| Category | Share | Category | Share |
-|---|---|---|---|
+Key: tool name plus the first category that matches, in the order in `calls.py`. Refusals are out. The categories, the most frequent first: not found, exit code only, not run, check failed, other, timeout, exception, permission, edit mismatch, blocked by the program, syntax, network, bad call.
 
 "Exit code only" and "other" say nothing about cause, so a good part has no real cause. Some results match more than one category, so the order matters. Bash makes most failures, so the tool name alone splits little.

@@ -145,7 +145,6 @@ What these numbers do not say:
 - **The skill has no check that runs again.** It was graded once, on 25 December 2026, on sessions with planted problems, by graders that did not know which tool wrote which report. It found 16 of 16 points, but on a set that turned out too easy: the same agent without the skill scored nearly as well.
 - **`friction` finds what fails, rarely why.** On two answer keys that its builders had not seen it scores 6 and 6 of 16, level with a published scan without a model (5 and 6) and far below tools that let a model read (11 to 16).
 
-
 [adrs/](adrs/README.md) has the architecture as it is now, with the reason for each decision.
 
 ## License

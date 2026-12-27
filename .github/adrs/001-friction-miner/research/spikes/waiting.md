@@ -8,8 +8,7 @@ Run on 2026-12-24 over real session files with [waiting.py](waiting/waiting.py).
 
 **Hours.** Collect the spans of a session and all its subagents and take the union of the intervals.
 
-| Kind | Calls | Sum, h | Union per session tree, h |
-|---|---|---|---|
+The kinds: a sleep without a loop, a sleep in a loop, a wait tool (`Poll`, `TaskOutput` and the like), a waiting command (`ph wait`, `--watch`), an agent in the foreground, and a repeated status command.
 
 The plain sum is well above the union, for waiting and for all calls. Rows of the union do not add up to the total, because kinds overlap. On one clock for the whole machine all calls take less still, since sessions run side by side.
 
@@ -19,6 +18,7 @@ The plain sum is well above the union, for waiting and for all calls. Rows of th
 
 **Parallel calls.** Some calls start while another call of the same file still runs.
 
+**Background work.** A call can start in the background. Such a call itself returns at once. The end is in a later notice with the call id in `<tool-use-id>` and a `<status>`, found for most of them. The time from call to notice is not waiting, since the agent goes on, so it is reported apart.
 
 ## What broke
 
