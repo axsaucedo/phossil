@@ -74,7 +74,7 @@ class Checks(Tools):
     def test_failures_by_week(self):
         for agent in AGENTS:
             first = self.home.session(agent, at="2026-11-22T22:29:00")
-            first.say("Fix the build 🚧")
+            first.say("Fix the build \U0001F6A7")
             first.rows += ["", '{"type": "assistant", "mess', "null", "[]"]
             first.run("make build", "failed", "é" * 300000)
             # Starts on Sunday evening in Berlin and ends on Monday.
