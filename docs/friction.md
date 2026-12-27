@@ -64,4 +64,4 @@ Nothing leaves your machine and nothing is written. `make run` starts the progra
 
 `make test` checks this. It tries to connect and to write inside the same sandbox and must fail, and it plants marker words in made-up sessions and looks for them in the output of every command. `make lint` refuses code that could open a connection or start a program. `make check-live` compares the counts on your own sessions with ccusage and jq, and prints only names of comparisons and equal or not.
 
-The design is in `.github/adrs/001-friction-miner/`. An autonomous run builds this repository: `RUN.md` is its brief and `STATUS.md` its report.
+The design is in [.github/adrs/001-friction-miner/](../.github/adrs/001-friction-miner/). What was decided on the way is in [DECISIONS.md](DECISIONS.md), and the account of the first round in [REPORT.md](REPORT.md).
