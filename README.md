@@ -61,7 +61,7 @@ On your own sessions it is `make sessions`, or `sessions` after `make install`. 
 | `n` `p`, `f` `F`, `/` | in a session: your next message, the next failure, find |
 | Tab | insights, then usage, then back |
 | right and left arrow | the helpers of a session. On the other screens the time |
-| ctrl-o | in [ph](https://github.com/axsaucedo/agentic-multiplexer): to the pane where the session is live, or on with it in a new tab. Elsewhere it says the command |
+| ctrl-o | in [ph](https://github.com/axsaucedo/phactory): to the pane where the session is live, or on with it in a new tab. Elsewhere it says the command |
 | ctrl-s, ctrl-r | a star, and runs that no person sat at |
 | F1 or ? | help. Escape goes back, ctrl-c ends |
 

@@ -8,7 +8,7 @@ phossil reads the session files that Claude Code, Codex and GitHub Copilot write
 What comes from others:
 
 - The folders tests/keys/blind, tests/keys/blind2, holdout/keys/blind3 and holdout/keys/blind4 hold made-up Claude Code sessions, the small repositories they are about, answer keys, scores and the saved output of a scan. They are copied unchanged from agent-friction by Nurettin Coban and the agent-friction contributors (https://github.com/nurettincoban/agent-friction, folder docs/comparison/, commit 5355de09593c070ffd232a397e9cd9f8a0c3501a), under the MIT licence in tests/keys/LICENSE and holdout/keys/LICENSE. No code of agent-friction is used.
-- viewer/readers/ is a copy of the crate agent-data-readers from agent_data_duckdb by Alejandro Saucedo (https://github.com/axsaucedo/agent_data_duckdb, folder readers/, branch viewer-reads, commit b04ad1c38dc3d6d6e95afc378852931b6840faa8), under the MIT licence in viewer/readers/LICENSE. Nothing in it is changed.
+- viewer/readers/ is a copy of the crate agent-data-readers from agent_data_duckdb by Alejandro Saucedo (https://github.com/axsaucedo/agent_data_duckdb, folder readers/, commit b04ad1c38dc3d6d6e95afc378852931b6840faa8), under the MIT licence in viewer/readers/LICENSE. Nothing in it is changed.
 - The prices in viewer/src/prices.rs are the list prices that Anthropic and OpenAI publish on their own pages, read on 25 December 2026.
 - ccusage (https://github.com/ryoppippi/ccusage) and jq are run by some checks as a second opinion on the counts. Neither is included.
 - The list of what a session viewer should offer, in .github/adrs/002-friction-with-agents/, was written by reading the features of AgentsView. No code of AgentsView is used.

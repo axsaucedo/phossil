@@ -62,7 +62,7 @@ These decisions shape everything else.
 
 1. **A viewer first, and the friction analysis as a skill.** Version 1 did it the other way round: a program that counted failures and tried to name the causes. It lost on evidence. On sets of sessions with known causes the program found 6 of 16, and an agent that read the sessions found up to 16. Counting shows what fails, rarely why.
 
-2. **A viewer in the terminal, not in the browser.** AgentsView is a finished viewer in the browser. This one is for people who live in a terminal. What that gains, inside the terminal multiplexer [ph](https://github.com/axsaucedo/agentic-multiplexer), is live panes: which agent waits for you, and one key to go there. What it loses is AgentsView's long list of other agents and its features that use a model.
+2. **A viewer in the terminal, not in the browser.** AgentsView is a finished viewer in the browser. This one is for people who live in a terminal. What that gains, inside the terminal multiplexer [ph](https://github.com/axsaucedo/phactory), is live panes: which agent waits for you, and one key to go there. What it loses is AgentsView's long list of other agents and its features that use a model.
 
 3. **Rust, not Python.** The trial version was 500 lines of Python and worked. Rust won since it gives one file with nothing beside it, and the readers are written in it too, so they are built in and not called from outside. The price is more code, and about 40 seconds for a build.
 
