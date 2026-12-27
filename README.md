@@ -1,6 +1,4 @@
-<!-- banner -->
-
-# phossil
+<h1 align="center"><img src="docs/banner.png" alt="phossil: what went wrong, again and again" width="820"></h1>
 
 What you and your coding agents did, dug up in a terminal pane. `sessions` reads the files that Claude Code, Codex and Copilot write on your Mac: you search in all that was said, run and printed, read any session folded, and see when you work, what fails, what waits and what the tokens would cost. A skill beside it lets an agent read the sessions of one project and say what keeps going wrong, and why.
 
