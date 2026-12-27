@@ -1,6 +1,6 @@
 # Proposed research
 
-Run `2026-12-24-friction-miner`. The desk research is in the research page. This page says which of its claims the build rests on, and how each one is tried by hand before a design is written.
+Run `2026-12-24-friction-miner`. This page says which claims of the desk research the build rests on, and how each one is tried by hand before a design is written.
 
 ## The question
 
