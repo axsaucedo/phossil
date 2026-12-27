@@ -12,6 +12,6 @@
 - 2026-12-24. The first version gave equal rows of `calls` in the order of the lines. A check that shuffles lines found it. Rows are now ordered to the last key.
 - 2026-12-24. One check of ours wanted refusals in the published sets. It was wrong, for the reason above, and was corrected.
 - 2026-12-24. The default rules of ruff 0.16 are far more than before. `make lint` names its rules. The commit that added lint says it was run, but it failed then; the next one fixes it.
-- 2026-12-24. `tests/live.py` was staged too early and is part of commit a616493, whose text does not name it. jq reads only user and assistant records there, because of the blobs above.
+- 2026-12-24. `tests/live.py` was staged too early and is part of commit 78771c9, whose text does not name it. jq reads only user and assistant records there, because of the blobs above.
 - 2026-12-24. `make test` needs about 10 seconds of processor time, but took 55 to 105 seconds of clock at a load above 110.
 - 2026-12-24. `make count` goes by path as the brief says, so the sandbox profile at the root counts as a record.
