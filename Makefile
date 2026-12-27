@@ -1,5 +1,8 @@
 .DEFAULT_GOAL := help
-.PHONY: help try-demo try try-more try-friction demo holdout setup run test check-live lint count build sessions install check-viewer
+.PHONY: help try-demo try try-more try-friction demo holdout setup run test check check-live lint count build sessions install check-viewer film clean start serve tests
+
+start serve: sessions
+tests: test
 
 # The real interpreter, not a shim: a shim such as pyenv's writes to /dev/null, which the sandbox refuses.
 PYTHON = $(shell python3 -c 'import sys; print(sys.executable)')
@@ -39,7 +42,7 @@ check-viewer: build ## drive the viewer on made-up sessions, all checks or ONLY=
 	@mkdir -p tmp && $(PYTHON) -B viewer/checks/check.py $(SESSIONS) $(ONLY)
 
 setup: ## say which needed programs are missing; installs nothing
-	@missing=0; for name in python3 jq ccusage; do \
+	@missing=0; for name in cargo python3 jq ccusage; do \
 		if command -v $$name >/dev/null; then echo "$$name is there"; else echo "$$name is missing"; missing=1; fi; done; exit $$missing
 
 run: ## start friction, version 1, without network or file writes, for example make run ARGS="calls --days 7"
@@ -63,3 +66,8 @@ count: ## count commits that change the product, its checks and records
 
 holdout: ## run the holdout checks (not for builders), all or ONLY="test_..."
 	@python3 -B holdout/checks/run.py $(ONLY)
+
+check: lint test holdout check-viewer ## every check that needs no real session, one after the other
+
+clean: ## remove what was built and written: tmp and viewer/target
+	@rm -rf tmp viewer/target
