@@ -8,6 +8,7 @@
 - 2026-12-24. Copilot's `success` flag misses many of the failed shell calls. The exit code beside it has the rest.
 - 2026-12-24. "The same status command three times with nothing between" never fires for Copilot or Codex. Waiting shows up as sleeps, sleep loops and polls of a running shell. Waiting for the owner to answer is the largest part of Copilot's call hours and is its own kind.
 - 2026-12-24. Session files copy records from each other in all three agents. Every count needs an id and one set over all files.
+- 2026-12-24. The page counts shell time as a plain sum. Subagents and parallel calls make that far more than the real time, which is the union of all calls over one session tree. Hours are always a union here.
 - 2026-12-24. Every refusal in Claude Code also carries the error flag, and so do calls that never ran. Failures are counted after both are taken out.
 - 2026-12-24. A message marked as typed by a human can come from another agent that types into a terminal. The files can't tell, so the count of corrections is an upper bound.
 - 2026-12-24. A good part of the failures have no cause that fixed words can name. The tool says "exit code only" for them and does not guess.

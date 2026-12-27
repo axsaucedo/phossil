@@ -53,6 +53,7 @@ ph view tmp/trials/out/reports/set5-mixtrim-1.md
 
 ## What a pass costs
 
+About 150,000 tokens and 2 to 3 minutes for a project of the size of the made-up ones and one week. A busy project would take many times that. That leaves out the helper sessions that your agents start; with them it is several times as much. I got this from the number of calls in your sessions and the rate on made-up ones, so it can be off by a factor of two or more.
 
 ## What it cannot do
 

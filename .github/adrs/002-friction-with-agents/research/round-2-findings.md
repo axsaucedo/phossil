@@ -6,7 +6,7 @@
 
 ## Look at it
 
-On made-up sessions, as large as two of your weeks:
+On a large archive of made-up sessions:
 
 ```sh
 .github/adrs/002-friction-with-agents/research/spikes/viewer/view.sh

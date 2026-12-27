@@ -58,8 +58,7 @@ Changed: the runs without the change were not planned. Without them I would have
 
 **3. What does a pass cost?** I read the sizes of your last two weeks and version 1's counts, no text.
 
-| | Calls | Tokens, estimated |
-|---|---|---|
+A middle project in one week is about the size of sets 3 and 5, and those took about 150k tokens. A busy project would take many times that, in several passes.
 
 **These leave out the helper sessions** that your agents start. Those hold more calls than the main ones, so reading them too would cost several times as much in all. The estimate is about 390 tokens for each call, from the run with three projects at once. It is measured on made-up sessions, so it can be off by a factor of two or more.
 

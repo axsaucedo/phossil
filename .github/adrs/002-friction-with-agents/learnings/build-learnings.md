@@ -1,5 +1,6 @@
 # Learnings of the build
 
+- 2026-12-25. The made-up outputs were far too long. In the owner's whole history tool output is a small part and most of it is short, so all of it can be searched. Measure on the real thing before a limit is set, even if only as numbers.
 - 2026-12-25. SQLite's full-text index answers in 1 to 60 ms over a whole history. DuckDB's scan took 300 to 700 ms on a sixth of that.
 - 2026-12-25. SQLite can delete from a full-text index without its text only if it keeps the size of each entry. The two options exclude each other.
 - 2026-12-25. A file that is written anew with the same length and the same number of lines looks like a file that grew by nothing. The end of what was read is compared now.

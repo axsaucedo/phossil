@@ -6,7 +6,7 @@
 
 ## Look at it
 
-In a ph pane, best a wide one. Made-up sessions, as large as two of your weeks, with three fake agents that are live:
+In a ph pane, best a wide one. A large archive of made-up sessions, with three fake agents that are live:
 
 ```sh
 .github/adrs/002-friction-with-agents/research/spikes/terminal/sessions.sh
@@ -38,7 +38,7 @@ The numbers, the comparison and the changes to the extension are in [the spike n
 - **One viewer at a time.** DuckDB lets one program have the file.
 - **1.6 GB of memory** for the seconds of the first read.
 - **Whether you typed a message or a program sent it** is guessed for Claude Code. The extension does not say it yet.
-- **All of your history** is about six times this archive. Reading it took half a minute for the counts alone. The search over all of it is not measured.
+- **All of your history** is many times this archive. Reading it took half a minute for the counts alone. The search over all of it is not measured.
 
 ## Who did what
 

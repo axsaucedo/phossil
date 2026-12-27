@@ -5,7 +5,6 @@ Run on 2026-12-25 with AgentsView 0.53.0, in the sandbox, on made-up sessions. [
 ## 1. Good enough at his size? Yes
 
 The archive has 896 session files (237 sessions, 659 helpers), 119,940 calls and 5.5 GB.
-
 | | Time |
 |---|---|
 | First read of everything | 3 min 9 s, 0.6 GB of memory, 2.6 GB of database |

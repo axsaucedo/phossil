@@ -55,6 +55,7 @@ Run on 2026-12-24 with ccusage 20.0.46, offline, inside the sandbox of the [priv
 | Worked on day one, closed on day two | all tokens on day two | some sessions have answers on two days or more |
 | Totals start again on resume | loses the second part | 0, no total ever went down |
 
+Only some Copilot answers carry their own output tokens, and none carries input. So a share of tokens per group can't come from the session file alone. The telemetry has it per call, and nearly all calls name a session we have.
 
 ## Not tried
 
