@@ -1,14 +1,30 @@
 # Getting started with sessions and the friction skill
 
-**What was checked:** no fresh reader has been through this version yet. The commands on made-up sessions were run on 26 December 2026. Whatever was not run says so beside it.
+Every command here is run from the root of the repository, after `make build`. The commands on made-up sessions were run on 27 December 2026. Whatever was not run says so beside it.
 
 ## 1. What it is
 
-`sessions` is one program that finds, shows and counts everything you did with Claude Code, Codex and Copilot on this Mac. You use it as a viewer in a terminal pane, and an agent uses the same program as a command that answers with data. The friction skill stands beside it: a page of instructions with which an agent reads the sessions of one project and says what keeps costing time, why, and what exact change would stop it.
+`sessions` is one program that finds, shows and counts everything you did with Claude Code, Codex and Copilot on your Mac. You use it as a viewer in a terminal pane, and an agent uses the same program as a command that answers with data. The friction skill stands beside it: a page of instructions with which an agent reads the sessions of one project and says what keeps costing time, why, and what exact change would stop it.
 
 This is the viewer with a search over made-up sessions:
 
 ![A search in the viewer](docs/pictures/search.png)
+
+Enter reads the session at the place that was found, with the calls folded:
+
+![A session, read at the place that was found](docs/pictures/read.png)
+
+Tab goes to the insights and then to the usage:
+
+![Insights: calls a day, when you write, what fails most](docs/pictures/insights.png)
+
+![Usage: dollars a day, by model and project](docs/pictures/usage.png)
+
+In ph, a session that waits for you stands on top with its question:
+
+![A session that waits for an answer, in a pane of ph](docs/pictures/live.png)
+
+All pictures show made-up sessions.
 
 ## 2. The idea, and the big decisions
 
@@ -16,13 +32,11 @@ This is the viewer with a search over made-up sessions:
 
 There are two halves, and the line between them matters most. **Finding and counting is done by a program,** which is fast, free and gives the same answer each time. **Saying why something goes wrong is done by a model,** since it needs reading and judgement. No model is in the program.
 
-![The parts and what flows between them](docs/pictures/diagram-parts.png)
-
 ```mermaid
 flowchart TD
     files["Session files<br/>Claude Code, Codex, Copilot write them"]
-    readers["The readers<br/>from your agent_data, in Rust"]
-    index[("The index<br/>one SQLite file on this Mac")]
+    readers["The readers<br/>the crate agent-data-readers, in Rust"]
+    index[("The index<br/>one SQLite file on your Mac")]
     sessions["sessions<br/>one program"]
     ph["ph<br/>which panes are live, which one waits"]
     pane["The viewer in a pane<br/>for you"]
@@ -42,25 +56,25 @@ flowchart TD
     model --> report
 ```
 
-**What is ours and what is borrowed.** The program is about 3,400 lines of Rust: the index, the search, the screens and the way they are drawn. The code that understands the files of the three agents is in your own project agent_data, and was extended for this. Borrowed are SQLite, a small database that lives in one file, with its text search, and three small Rust libraries. The skill is a page of text and a Python script of about 70 lines.
+**What is ours and what is borrowed.** The program is about 3,400 lines of Rust: the index, the search, the screens and the way they are drawn. The code that understands the files of the three agents is the crate `agent-data-readers` of [agent_data_duckdb](https://github.com/axsaucedo/agent_data_duckdb), a copy of which is in `viewer/readers/`. Borrowed are SQLite, a small database that lives in one file, with its text search, and three small Rust libraries. The skill is a page of text and a Python script of about 70 lines.
 
 These decisions shape everything else.
 
 1. **A viewer first, and the friction analysis as a skill.** Version 1 did it the other way round: a program that counted failures and tried to name the causes. It lost on evidence. On sets of sessions with known causes the program found 6 of 16, and an agent that read the sessions found up to 16. Counting shows what fails, rarely why.
 
-2. **Our own viewer, not AgentsView.** AgentsView is a finished viewer in the browser, and it was my first proposal. You turned it down because you live in a terminal, in ph. What we gain is live panes: which agent waits for you, and one key to go there. What we lose is its long list of other agents and its features that use a model.
+2. **A viewer in the terminal, not in the browser.** AgentsView is a finished viewer in the browser. This one is for people who live in a terminal. What that gains, inside the terminal multiplexer [ph](https://github.com/axsaucedo/agentic-multiplexer), is live panes: which agent waits for you, and one key to go there. What it loses is AgentsView's long list of other agents and its features that use a model.
 
-3. **Rust, not Python.** The trial version was 500 lines of Python and worked. Rust won since it gives one file with nothing beside it, ph is written in it, and the code of agent_data is too, so it is built in and not called from outside. The price is more code, and about 40 seconds for a build.
+3. **Rust, not Python.** The trial version was 500 lines of Python and worked. Rust won since it gives one file with nothing beside it, and the readers are written in it too, so they are built in and not called from outside. The price is more code, and about 40 seconds for a build.
 
-4. **SQLite for the index, not DuckDB.** DuckDB is what agent_data is made for, so it was the natural choice. It lost for two reasons: only one program at a time can have the file open while one writes, so two viewers would block each other, and it looks through all text for each search. SQLite answers in 4 to 67 milliseconds on your whole history. DuckDB stays the better tool for questions of your own in SQL.
+4. **SQLite for the index, not DuckDB.** DuckDB is what the readers were made for, so it was the natural choice. It lost for two reasons: only one program at a time can have the file open while one writes, so two viewers would block each other, and it looks through all text for each search. SQLite answers in 4 to 67 milliseconds on an archive of tens of thousands of files and tens of GB. DuckDB stays the better tool for questions of your own in SQL.
 
-5. **One reader for both projects.** The code that reads session files is a part of agent_data that both the DuckDB extension and the viewer use. The other option was a copy in this project. It lost, since agents change their formats often and each change would have to be mended twice. The price is that this project can't be built without that one.
+5. **One reader for both projects.** The code that reads session files is one crate that both the DuckDB extension of agent_data_duckdb and the viewer use, since agents change their formats often and each change would otherwise be mended twice. The crate is kept in that project, and `viewer/readers/` is a copy of it, so that this project builds by itself.
 
-6. **Search everything, store the long outputs once.** The trial kept only the beginning and end of what a command printed. That lost the word that names the error in 6% of failed calls. Now every word can be found, and the text of an output stays in the session file, from where it is fetched when you open it. The index still takes about 4 GB for tens of GB.
+6. **Search everything, store the long outputs once.** The trial kept only the beginning and end of what a command printed. That lost the word that names the error in some failed calls. Now every word can be found, and the text of an output stays in the session file, from where it is fetched when you open it. The index still takes a few GB for tens of GB of sessions.
 
 7. **A command now, a ph plugin later.** It runs in any terminal, and in ph it asks which panes are live. The option that lost was to wait until ph has plugins.
 
-8. **No fence around what it reads.** You decided that. It reads all sessions. That is safe as long as it stays a program without a connection. It is a different matter for the skill: what the skill reads goes to the company whose model you use.
+8. **No fence around what it reads.** It reads all sessions. That is safe as long as it stays a program without a connection. It is a different matter for the skill: what the skill reads goes to the company whose model you use.
 
 ## 3. The interface
 
@@ -77,7 +91,7 @@ These decisions shape everything else.
 
 `--json` gives data for `find`, `show` and `usage`. The same filters work everywhere: `p:bakery` is a project, `a:codex` an agent, `d:7` the last 7 days, `is:failed` where a call failed.
 
-**Is the word `sessions` known in my shell?** Not yet. Until you say yes to question 1 in part 10, use the full path, as this guide does.
+**Is the word `sessions` known in my shell?** After `make install`, which puts it into `~/.local/bin`. Until then use `viewer/target/release/sessions`, as this guide does.
 
 **What runs the reading, and when?** Each start does. It looks which files grew, reads only what is new, and answers. While the viewer is open it does so every few seconds. Nothing runs when nothing is open.
 
@@ -86,7 +100,7 @@ These decisions shape everything else.
 This makes 16 made-up sessions of a bakery, a lighthouse and an orchard, so that nothing here touches yours. It takes less than a second:
 
 ```sh
-make -C friction-miner try-demo
+make try-demo
 ```
 
 This asks where `make lint` failed. The two last options say: read these made-up sessions, and keep their index apart from yours. Without them it asks about your own.
@@ -148,7 +162,7 @@ make: *** [lint] Error 127
 
 ### By hand: what fails in more than one session?
 
-The viewer has no screen for this question, so we build it. **Step 1:** save this as `tmp/failing.py`.
+The viewer has no screen for this question, so we build it. **Step 1:** save this as `tmp/failing.py`, in a folder that git ignores.
 
 ```python
 import json, subprocess, sys
@@ -193,8 +207,6 @@ python3 tmp/failing.py --home tmp/guide/home --index tmp/guide/index.db
 
 An agent needs no script. It needs to know that the command exists, for example from one line in your instructions: "Before you work round an error, look with `sessions find` whether we had it before." Then it goes like this:
 
-![An agent asks whether an error came up before](docs/pictures/diagram-loop.png)
-
 ```mermaid
 sequenceDiagram
     participant You
@@ -213,25 +225,23 @@ sequenceDiagram
     Agent-->>You: the cause, with session and line to look up
 ```
 
-At each step it gets data or text, never a picture. The commands of this diagram were run, but no agent has yet been given such a line and watched. It is the trial that I would do first.
+At each step it gets data or text, never a picture. The commands of this diagram were run, but no agent has yet been given such a line and watched. It is the first trial to make.
 
 ### The other way to build: change the viewer itself
 
-The program is in `viewer/src`. A new filter, column or screen is a change there, followed by `make -C friction-miner build` and the checks of the next part. An agent sees the viewer through a small stand-in for a terminal: it sends keys and gets the screen back as text.
+The program is in `viewer/src`. A new filter, column or screen is a change there, followed by `make build` and the checks of the next part. An agent sees the viewer through a small stand-in for a terminal: it sends keys and gets the screen back as text.
 
 ### Let the skill look for causes
 
 This lets Claude Code follow the skill on the made-up bakery. It takes one to two minutes and counts towards the limits of your plan:
 
 ```sh
-make -C friction-miner try-friction
+make try-friction
 ```
 
 The report is then in `tmp/friction/report.md`. In the test runs it named, among others, that `make lint` fails in all five sessions that tried it since nothing installs eslint, and gave the lines to change.
 
 ## 5. How its work is verified
-
-![The checks and where their answers come from](docs/pictures/diagram-checks.png)
 
 ```mermaid
 flowchart LR
@@ -251,9 +261,9 @@ flowchart LR
     skill["The friction skill"] --> bench["Test sets with known causes<br/>graded, 16 of 16 on the easy one"] --> thin
 ```
 
-**What there is.** 34 checks start the real program in a real terminal line, press keys, and read the screen and the JSON. None tests a function by itself. They are run by hand with `make -C friction-miner check-viewer`, take about two and a half minutes, and all passed on 26 December. Nothing runs them by itself when something is pushed.
+**What there is.** 34 checks start the real program in a real terminal line, press keys, and read the screen and the JSON. None tests a function by itself. They are run by hand with `make check-viewer`, take about two and a half minutes, and all passed on 26 December. Nothing runs them by itself when something is pushed.
 
-**What is strong.** For 20 of them the right answer comes from somebody else. The session files are read again by other code, tokens are compared with ccusage, a common counter, calls and failures with version 1, and macOS itself says that no connection was opened. On your real files the tokens of 14 days were within 0.005% of ccusage.
+**What is strong.** For 20 of them the right answer comes from somebody else. The session files are read again by other code, tokens are compared with ccusage, a common counter, calls and failures with version 1, and macOS itself says that no connection was opened. On one real history the tokens of 14 days were within 0.005% of ccusage.
 
 **What is thin.**
 
@@ -269,68 +279,59 @@ flowchart LR
 | Trial | Built to test | What it taught, and the limit it found |
 |---|---|---|
 | Version 1, `friction` | whether counting by rules finds causes | It finds what fails, rarely why. It also read all files anew each time: a minute for 5.5 GB. It now serves as a second opinion in the checks |
-| AgentsView on made-up sessions | whether a finished viewer is enough | Good screens, and the list of what a viewer needs. It missed all of 306 failures of Codex, and knows nothing of ph |
+| AgentsView on made-up sessions | whether a finished viewer is enough | Good screens, and the list of what a viewer needs. It missed all of 306 failures of Codex, and knows nothing of live panes |
 | A viewer in Python on DuckDB | whether a terminal pane can do it at all | Yes, and smoothly. The limits were two viewers at once and long outputs |
-| Your whole history, only as times and counts | whether it holds at tens of thousands of files and tens of GB | Keys answer in 4 to 15 milliseconds. The first reading takes 5 to 17 minutes |
+| A whole real history, only as times and counts | whether it holds at tens of thousands of files and tens of GB | Keys answer in 4 to 15 milliseconds. The first reading takes 5 to 17 minutes |
 | The skill on sets with known causes | whether an agent finds the cause and not the symptom | It does if it opens the project. Without that it proposes a rule where a file should be mended |
 | The made-up bakery | whether a person can try all of it safely | It showed faults in the viewer that the checks did not, such as a command that broke when it was copied |
 
 ## 7. Limits of the product
 
-- **The first reading is long.** 5 to 17 minutes and 4 GB of disk for your history. It is done already. It comes back when the index is deleted, or when a new version changes how it is stored. Meanwhile the newest sessions can be used.
+- **The first reading is long.** 5 to 17 minutes and a few GB of disk for tens of thousands of files and tens of GB of sessions. It comes back when the index is deleted, or when a new version changes how it is stored. Meanwhile the newest sessions can be used.
 - **After a restart of the Mac the first list can take up to 5 seconds.** After that it is about one.
 - **It only knows three agents.** Sessions of Cursor, Gemini or Grok do not appear at all.
-- **It follows formats that nobody promises to keep.** After an update of an agent, calls or tokens may be missing without a message. The build is one day old, so this has had no time to happen. It is the limit I would worry about most.
+- **It follows formats that nobody promises to keep.** After an update of an agent, calls or tokens may be missing without a message. The program is a few days old, so this has had no time to happen. It is the limit to worry about most.
 - **It searches words, not meaning.** "Login broken" does not find "cannot sign in".
 - **The number beside a search can differ** between the viewer and `sessions find`. The viewer also counts words that begin with what you typed, since you may still be typing. The command counts whole words.
 - **"Waited" is a good guess.** It goes by the words of a command, such as `sleep`. A slow test does not count as waiting.
 - **The skill costs tokens and has a size.** One run fits about 400 KB of shortened text. For a busy project that may be a few days and not two weeks.
 - **A line number in the skill's report is that of the output,** while `show --call` wants the line of the call, usually one before. An agent that checks a quote stumbles over it once.
-- **This Mac only.** Linux, ssh and a full disk were not tried.
-
-Two limits of the last version of this guide are gone, since I counted on your files: no model of your last 30 days lacks a price, and none of your 1,652 Codex files mixes the two formats that would confuse it.
+- **One Mac only.** It was built and run on macOS. Linux, ssh and a full disk were not tried.
 
 ## 8. What we learned
 
-- **Measure on the real files early, even if only counts.** Made-up outputs were far too long, and led to a limit that your real history did not need.
+- **Measure on real files early, even if only counts.** Made-up outputs were far too long, and led to a limit that a real history did not need.
 - **Split what a program can do from what needs a model.** All the clever rules of version 1 lost against an agent that reads.
 - **The cause is in the project, not in the session.** The step that made the skill good is "open the script and look".
-- **Look in your own projects first.** Two rounds of research missed that your agent_data already read these files.
 - **The one who builds checks what he thought of.** The worst faults were found by agents who had not built it.
 - **Text from a session is not harmless.** A name in a session file could send commands to the terminal. Now all such text is cleaned before it is drawn.
 
 ## 9. What could come next
 
-**What you asked for.** Built: a viewer in the terminal with what AgentsView offers, live panes of ph, search in everything, agent_data as the reader, and friction as a simple skill. Not built: the ph plugin, since ph has no plugins yet, and the other agents of AgentsView, since you use these three. Search by meaning and written summaries need a model that reads your sessions, so they wait for your word.
+Built: a viewer in the terminal, live panes of ph, search in everything, one crate as the reader, and friction as a simple skill. Not built: other agents than these three, and search by meaning or written summaries, which need a model that reads all sessions.
 
-In the order I would take them:
+In the order that seems worth it:
 
-1. **Give agents the command,** with the one line of part 4, and see whether they stop repeating old errors. Costs almost nothing, and may be worth more than the viewer.
+1. **Give agents the command,** with the one line of part 4, and see whether they stop repeating old errors. It costs almost nothing, and may be worth more than the viewer.
 2. **A watch on the formats,** as in part 5.
-3. **The skill on a real project of yours,** then apply one change and count for two weeks whether the failure is gone.
+3. **The skill on a real project,** then apply one change and count for two weeks whether the failure is gone.
 4. **The skill on top of `sessions`,** so that there is one reader and the line numbers agree. It would then need the viewer installed.
-5. **The ph plugin,** when ph is ready for it.
-6. **Search by meaning,** with a model that runs on this Mac.
+5. **Search by meaning,** with a model that runs on the same machine.
 
-**What would test it hardest:** a month of daily use by you, ten agents that ask it at the same time, a week in which an agent changes its format, and the skill on a project whose causes you know and it does not.
+**What would test it hardest:** a month of daily use, ten agents that ask it at the same time, a week in which an agent changes its format, and the skill on a project whose causes somebody knows and it does not.
 
-## 10. Decisions
+## 10. Choices that are made on purpose
 
-**Design choices,** made on purpose: no model in the program, no connection, it never writes to a session file, one program for people and agents, all sessions and no list of allowed ones, and no server.
+No model in the program, no connection, it never writes to a session file, one program for people and agents, all sessions and no list of allowed ones, and no server.
 
-**Questions for you:**
+Two things to decide for yourself:
 
-1. **Should `sessions` be a command that all your agents can call?** Yes: I put it into `~/.local/bin`, and it works in every shell and for every agent. No: only you use it, by its full path. I recommend yes.
-2. **Should agents look into past sessions by themselves?** Yes: one line in your global instructions, and they search before they work round an error. What they find goes to the company of their model, and it can come from another project, a private one too. No: they do so only when you ask. I recommend yes, but only within the project they work in.
-3. **Should the skill be linked for Claude Code, Codex and Copilot?** Yes: "what keeps going wrong here?" starts it in any project. No: you name the file each time. I recommend yes, after you have read one report.
-4. **Should the reading code be published with agent_data?** Yes: I push its branch to the public repository, others can build this project, and it is safe outside this Mac. No: it stays only on this Mac, and deleting that folder breaks the build. I recommend yes. Before a release, one command has to run that may download packages: `cargo update --workspace`.
-5. **Should the viewer stay a viewer?** Yes: it shows and finds, and agents do the judging. No: it gets written summaries and grades of sessions, so a model reads them all the time and costs tokens. I recommend yes.
-
-**Small choices:**
+- **Whether your agents may look into past sessions by themselves.** With one line in their instructions they search before they work round an error. What they find goes to the provider of their model, and it can come from another project, a private one too.
+- **Whether to link the skill** for your agents, as the README shows. Read one report first.
 
 | Choice | How to undo it |
 |---|---|
-| Dollars at public prices of 25 December 2026 | the price table is one short file in the viewer |
+| Dollars at public prices of 25 December 2026 | the price table is one short file, `viewer/src/prices.rs` |
 | Version 1 is kept for the checks | delete it with the checks that compare with it |
 | Runs that a script started are hidden in the list | ctrl-r shows them |
 | The index is in `~/Library/Caches/agent-sessions` | delete the folder at any time, or name another with `--index` |
@@ -338,9 +339,10 @@ In the order I would take them:
 ## 11. Where to read more
 
 - [README.md](README.md): all keys and commands on one page.
-- [The design decisions](.github/adrs/002-friction-with-agents/adrs/), and [the report](.github/adrs/002-friction-with-agents/REPORT.md) with each feature of AgentsView.
+- [adrs/](adrs/README.md): the architecture as it is now, with the reason for each decision.
+- [The design records](.github/adrs/002-friction-with-agents/), with the measurements, the trials and each feature of AgentsView.
 - [The skill](skills/friction/SKILL.md): what it tells an agent, one page.
 - [The program](viewer/src) and [its checks](viewer/checks/check.py).
 - [WALKTHROUGH.md](WALKTHROUGH.md): version 1.
 
-To see the viewer on the made-up sessions: `make -C friction-miner try`. Type a word, Enter opens a session, Escape goes back, ctrl-c ends. On your own: `make -C friction-miner sessions`.
+To see the viewer on the made-up sessions: `make try`. Type a word, Enter opens a session, Escape goes back, ctrl-c ends. On your own: `make sessions`.
