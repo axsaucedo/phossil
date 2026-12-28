@@ -49,12 +49,12 @@ def rows(path, r):
 files = [f for g in (".claude/projects/**/*.jsonl", ".codex/sessions/**/*.jsonl", ".copilot/session-state/*/events.jsonl") for f in glob.glob(f"{home}/{g}", recursive=True)]
 done = []
 for f in files:
-    text, first, where, last = [], None, None, ""
+    text, first, where, here, last = [], None, None, None, ""
     for n, l in enumerate(open(f), 1):
         try: r = json.loads(l)
         except ValueError: continue
         when = r.get("timestamp") or ""; last = max(last, when)
-        here = folder(r); where = where or here
+        here = folder(r) or here; where = where or here  # a record without a folder belongs to the last one named
         # Another project is left at its first record, and a session that wanders into one loses that part.
         if here and here != project and not here.startswith(project + "/"):
             if here == where: break
@@ -63,6 +63,6 @@ for f in files:
             if s: first = first or when; text.append(f"L{n} {when[11:19]} {who}: {cut(s, k)}")
     if not where or not (where == project or where.startswith(project + "/")) or last < since: continue
     agent = f.split("/.")[-1].split("/")[0]
-    name = f"{(first or '')[:16].replace(':', '')}-{agent}-{(f.split('/')[-2] if agent == 'copilot' else os.path.basename(f)[:-6])[-20:]}{'-subagent' if 'subagents' in f else ''}.txt"
+    name = f"{(first or '')[:16].replace(':', '').replace('/', '')}-{agent}-{(f.split('/')[-2] if agent == 'copilot' else os.path.basename(f)[:-6])[-20:]}{'-subagent' if 'subagents' in f else ''}.txt"
     open(f"{out}/{name}", "w").write(f"# {f}\n" + "\n".join(text) + "\n"); done.append((os.path.getsize(f), os.path.getsize(f"{out}/{name}")))
 print(len(done), "sessions", sum(a for a, _ in done) // 1000, "KB to", sum(b for _, b in done) // 1000, "KB")

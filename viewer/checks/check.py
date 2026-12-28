@@ -1,6 +1,6 @@
 """check.py PROGRAM [NAME...] : drives the real program from outside, on made-up sessions, and compares with who knows better.
 Each check says who that is: program (another program, run live), files (the session files themselves, read here), os (what the system says), ours (our own rule)."""
-import base64, collections, glob, hashlib, json, os, pathlib, random, re, shutil, signal, sqlite3, subprocess, sys, tempfile, termios, time, traceback
+import base64, collections, datetime, glob, hashlib, json, os, pathlib, random, re, shutil, signal, sqlite3, subprocess, sys, tempfile, termios, time, traceback
 HERE = pathlib.Path(__file__).resolve().parent; ROOT = HERE.parent.parent; sys.path.insert(0, str(HERE)); sys.dont_write_bytecode = True
 from pane import Pane
 PROGRAM = os.path.abspath(sys.argv[1]); WORK = pathlib.Path(tempfile.mkdtemp(prefix="check-", dir=ROOT / "tmp")); HOME = WORK / "home"; INDEX = WORK / "index.db"
@@ -323,6 +323,17 @@ def the_short_texts_of_the_skill_are_readable_by_their_owner_only():
     home = WORK / "h41"; claude("dddd4141", "count the oysters", ("say", "nine"), home=home); out = WORK / "short" / "texts"
     done = subprocess.run([sys.executable, "-B", ROOT / "skills/friction/shorten.py", "/work/own/check", "3", out, "--home", home], capture_output=True, text=True, timeout=60); assert done.returncode == 0, done.stderr
     [text] = out.iterdir(); assert "count the oysters" in text.read_text(); assert [oct(p.stat().st_mode & 0o777) for p in (out, text)] == ["0o700", "0o600"], [oct(p.stat().st_mode) for p in (out, text)]
+
+@check("ours")
+def the_short_texts_hold_one_project_only():
+    """A Codex session names its folder in a few records, and the ones between belong to the last folder named."""
+    home = WORK / "h42"; out = WORK / "short2" / "texts"; day = datetime.date.today().isoformat()
+    at = lambda folder: {"type": "turn_context", "payload": {"cwd": folder}}; said = lambda text, when=f"{day}T10:00:00Z": {"type": "event_msg", "timestamp": when, "payload": {"type": "user_message", "message": text}}
+    raw(home, "codex", "c1", {"type": "session_meta", "payload": {"id": "c1", "cwd": "/w/a", "source": "cli"}}, said("the oysters"), at("/w/b"), said("the walrus"), at("/w/a"), said("the carpenter"))
+    raw(home, "codex", "c2", {"type": "session_meta", "payload": {"id": "c2", "cwd": "/w/a", "source": "cli"}}, said("the sun", "2099/../../../x"))
+    done = subprocess.run([sys.executable, "-B", ROOT / "skills/friction/shorten.py", "/w/a", "3", out, "--home", home], capture_output=True, text=True, timeout=60); assert done.returncode == 0, done.stderr
+    texts = [p.read_text() for p in out.iterdir()]; assert len(texts) == 2 and [p for p in (WORK / "short2").rglob("*.txt") if p.parent != out] == [], list(WORK.rglob("*.txt"))
+    assert all(w in "".join(texts) for w in ("oysters", "carpenter", "the sun")) and "walrus" not in "".join(texts), texts
 
 @check("ours")
 def mistakes_are_told_in_a_sentence():
