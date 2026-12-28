@@ -1,6 +1,6 @@
 # Proposed research, round 3: our own viewer, in a ph pane
 
-Proposed on 2026-12-25. The owner did not accept AgentsView, since it is a page in a browser: "what we want here is to have something terminal focused". By his earlier word this round starts at once. **Still his to approve:** the downloads below, any model that reads his real messages, and the decisions at the end.
+Proposed on 2026-12-25. The owner did not accept AgentsView, since it is a page in a browser, and this one has to live in the terminal. By his earlier word this round starts at once. **Still his to approve:** the downloads below, any model that reads his real messages, and the decisions at the end.
 
 **The question:** can a viewer in a ph pane do what AgentsView does at his size, look as good as ph, and add what only ph knows?
 
