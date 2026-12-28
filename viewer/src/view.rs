@@ -1074,7 +1074,7 @@ impl View {
             (Key::PageDown, _) => self.go((self.size.1 as i64 - 6).max(1), false),
             (Key::Home, _) => self.go(i64::MIN / 2, false),
             (Key::End, _) => self.go(i64::MAX / 2, false),
-            (Key::Ctrl('o'), Screen::List | Screen::Read) => self.there(),
+            (Key::Ctrl('o'), Screen::List | Screen::Read) => return self.there(),
             (Key::Ctrl('s'), Screen::List | Screen::Read) => self.star(),
             _ if finding => self.find_key(key),
             (Key::Tab, _) => self.show(match self.screen { Screen::List | Screen::Read => Screen::Insights, Screen::Insights => Screen::Usage, _ => Screen::List }),
@@ -1238,17 +1238,22 @@ impl View {
         }
     }
 
-    fn there(&mut self) {
-        let Some(meta) = self.here() else { return };
-        if meta.helper {
-            return self.note = "a helper has no session to go on with".into();
-        }
+    fn there(&mut self) -> bool {
+        let Some(meta) = self.here() else { return true };
+        let pane = self.pane(&meta);
         self.note = match (&self.ph, resume(&meta)) {
+            _ if meta.helper => "a helper has no session to go on with".into(),
             (_, None) => "this session has no id that one could go on with".into(),
-            (Some(ph), _) => ph.go(&meta.key, self.pane(&meta)).unwrap_or_else(|error| one_line(&error)),
+            // ph opens no session of Copilot.
+            (Some(ph), _) if pane.is_some() || meta.agent != "copilot" => match ph.go(&meta.key, pane) {
+                Ok(_) if ph.popup() => return false,
+                Ok(there) => there,
+                Err(error) => one_line(&error),
+            },
             // In two lines, broken where a shell goes on, so that a copy of both still runs.
-            (None, Some(command)) => one_line(&command).rsplit_once(" && ").map_or_else(|| one_line(&command), |(folder, go)| format!("{folder} &&\n{go}")),
+            (_, Some(command)) => one_line(&command).rsplit_once(" && ").map_or_else(|| one_line(&command), |(folder, go)| format!("{folder} &&\n{go}")),
         };
+        true
     }
 }
 

@@ -33,11 +33,19 @@ impl Ph {
         Ok(panes.map(|pane| (text(pane, "session"), Pane { pane: text(pane, "pane"), state: text(pane, "state"), message: text(pane, "message") })).collect())
     }
 
-    /// To the pane of a session, or on with it in a new tab.
+    /// To the pane of a session, or on with it in a new tab, which then is in front.
     pub fn go(&self, session: &str, pane: Option<&Pane>) -> Result<String, String> {
-        match pane {
-            Some(pane) => self.run(&["focus", &pane.pane]).map(|_| format!("went to {}", pane.pane)),
-            None => self.run(&["open", session, "--tab"]).map(|pane| format!("goes on in {pane}")),
-        }
+        let pane = match pane {
+            Some(pane) => pane.pane.clone(),
+            None => self.run(&["open", session, "--tab"])?,
+        };
+        self.run(&["focus", &pane]).map(|_| format!("went to {pane}"))
+    }
+
+    /// Whether this runs in a popup, which stands before every pane that one could go to.
+    pub fn popup(&self) -> bool {
+        let all: serde_json::Value = self.run(&["ls", "--json"]).ok().and_then(|all| serde_json::from_str(&all).ok()).unwrap_or_default();
+        let me = std::env::var("PH_PANE").unwrap_or_default();
+        all.as_array().into_iter().flatten().any(|pane| pane["pane"] == me.as_str() && pane["tab_name"] == "popup")
     }
 }
