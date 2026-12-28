@@ -119,7 +119,7 @@ Your stars are in `~/.config/agent-sessions/stars`. The prices are the list pric
 - **A model in the program.** No summaries and no grades of sessions. Saying why is left to the skill.
 - **A server, a web page, a background process.** Each start reads what is new and answers.
 
-**Take care:** the agents promise nobody to keep their formats. After an update of an agent, calls or tokens may be missing without a message. The first reading of a large history is long: 5 to 17 minutes for an archive of tens of thousands of files and tens of GB, with an index of a few GB, measured on 25 December 2026. Few people have used it yet: please [open an issue](https://github.com/axsaucedo/phossil/issues) when something is missing or wrong.
+**Take care:** the agents promise nobody to keep their formats. After an update of an agent, calls or tokens may be missing without a message. The first reading of a large history is long: 5 to 17 minutes for a large archive, with an index that can take a few GB. Few people have used it yet: please [open an issue](https://github.com/axsaucedo/phossil/issues) when something is missing or wrong.
 
 ## How it is checked
 

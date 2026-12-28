@@ -3,7 +3,7 @@
 2026-12-25. The owner asked for the MVP without another stop. The decisions are in [the ADRs](../adrs/). The bar is what AgentsView provides, and smooth.
 
 1. **Split `agent_data`.** A crate for reading, used by the extension and the viewer. One pass over a file gives all. Its own tests stay green.
-2. **The index.** SQLite, newest first, only what is new, several readers. Measured on all of the owner's history, times and counts only.
+2. **The index.** SQLite, newest first, only what is new, several readers. Measured on a large real archive, times and counts only.
 3. **The pane.** List and search, reader, usage and insights, live panes of ph.
 4. **The command line.** `find`, `show`, `usage` with JSON, export to Markdown.
 5. **Checks that drive the real program** in a terminal line, on made-up sessions with known answers, and against version 1, ccusage and the files themselves.

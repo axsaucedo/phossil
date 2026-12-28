@@ -44,6 +44,6 @@ All of it runs today on made-up sessions, but for one thing: going on with a pas
 |---|---|---|
 | **Smallest** | The spike with your folder list, on your sessions, and a check that no other folder is in the index. You use it for some days | 1 hour |
 | **Recommended** | The same made solid: checks that drive the real program, one viewer at a time, who typed what told right, all of your history measured, a command to open it, and the skill in your harnesses | 3 to 5 hours |
-| **Ambitious** | As a ph plugin that others can install, a time line on engine-2d, and in Rust if Python is in the way | Unknown. It waits for the plugins and the engine |
+| **Ambitious** | As a ph plugin that others can install, a time line on a canvas, and in Rust if Python is in the way | Unknown. It waits for the plugins and the canvas |
 
 Work is my own time as an agent, guessed from this round, where the spike and the changes to the extension took about 35 minutes. I would start with the smallest, because only your own sessions can show whether you use it.

@@ -7,6 +7,6 @@
 - 2026-12-25. The report took 25 seconds in phase 4 and 37 seconds in the last run, both on two weeks of real sessions and on a shared, busy machine. The walkthrough gives both.
 - 2026-12-25. Not taken: saying only once that the shader of ph is missing from the pictures. The brief asks for it under each one.
 - 2026-12-25. Nobody has looked at the output in narrow terminals.
-- 2026-12-25. The owner could not easily run relative commands. He works in many panes, so a command to paste names its full path and does not depend on the block before it.
+- 2026-12-25. A command to paste names its full path and does not depend on the block before it.
 - 2026-12-25. A `#` comment after a command works in a script and fails when it is pasted into zsh, where make takes the words as targets. The first reader ran the blocks as scripts and did not see it.
 - 2026-12-25. `report` ends with a command that works only from the root of the repository. The walkthrough warns about it. The better fix is one line in `cli.py`, to print `make -C` with the full path. It is not done, since this round has no full check run.

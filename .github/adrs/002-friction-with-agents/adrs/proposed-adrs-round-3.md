@@ -17,7 +17,7 @@ Three ADRs, eight decisions. My recommendation is in bold.
 **2. How is it drawn?**
 
 - **A: all in text cells, as ph's lists are.** It works today, and text stays text that you can select.
-- B: also a time line of all sessions on engine-2d. Only once that engine is decided. The viewer would need three things from it: bars at any place, a click on one, and text that is cut to a width.
+- B: also a time line of all sessions on a canvas. The viewer would need three things from it: bars at any place, a click on one, and text that is cut to a width.
 
 **3. How do you open it?**
 
@@ -31,7 +31,7 @@ Three ADRs, eight decisions. My recommendation is in bold.
 
 ## ADR-004: your extension is the data layer
 
-**5. What happens to the changes in `agent_data`?** They are on the branch `viewer-reads`, not pushed.
+**5. What happens to the changes in `agent_data`?** They are five commits on a branch.
 
 - **A: take all five commits.** You review, push and release them. Then `read_conversations()` gives rows in no fixed order and names unknown records by their kind, which others may notice.
 - B: take only the new functions, `read_calls()` and `read_usage()`. Nothing changes for others. The viewer then reads conversations the slow way, and messages typed while the agent works stay parse errors.
@@ -46,12 +46,12 @@ Three ADRs, eight decisions. My recommendation is in bold.
 
 **7. Which sessions does the viewer read?** It is a program on this Mac and no model. It keeps a copy of what was said in its index.
 
-- **A: only the folders you list.** Your private folders stay out, and their text never enters the index. A new project is missing until you add it.
-- B: all of them. Nothing is missing, and the text of your private folders is in the copy.
+- **A: only the folders you list.** Every other folder stays out, and its text never enters the index. A new project is missing until you add it.
+- B: all of them. Nothing is missing, and the text of every folder is in the copy.
 
 **8. What may the friction skill read?** This is about a model reading your text. It stays closed until you decide.
 
-- **A: only the project you name, each time you ask.** That text goes to Anthropic when a Claude agent runs it. For your Codex and Copilot sessions that would be new.
+- **A: only the project you name, each time you ask.** That text goes to Anthropic when a Claude agent runs it, from Codex and Copilot sessions too.
 - B: as A, but Claude Code sessions only.
 - C: made-up sessions only.
 

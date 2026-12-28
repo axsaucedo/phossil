@@ -59,7 +59,7 @@ An answer counts once, and its tokens are split equally over its calls. When a c
 
 A group is a kind (`shell`, `edit`, `read`, `tool`) and a target, over all agents and sessions. Its signals and causes are columns, not groups of their own. It is ranked by sessions, then by events, then by name. Waiting without a more telling target goes to a group of kind `waiting` named after its kind of waiting. Here a session is a main session together with its subagents. `events` counts signals, so a call with two signals counts twice; hours and tokens count each call once. The id is the first 8 characters of the SHA-256 of kind and target joined by a tab.
 
-**The page of `report`** lists first the groups that have a signal other than `waiting`, in the order of `groups`, each with its id so that `show` can follow. Waiting has its own part, by kind and hours. Seven of ten events on real sessions are waits, and they would hide the rest. `groups` and all JSON stay complete.
+**The page of `report`** lists first the groups that have a signal other than `waiting`, in the order of `groups`, each with its id so that `show` can follow. Waiting has its own part, by kind and hours. Waits can be most of the events, and they would hide the rest. `groups` and all JSON stay complete.
 
 **`compare`** puts the largest change of per_100 first, whichever way it goes. `--days`, `--since` and `--until` do not go with it and end with exit code 2.
 
@@ -89,4 +89,4 @@ Pages and JSON hold counts, tool names, targets, projects and pointers. Message 
 
 ## What follows
 
-Two weeks take tens of seconds. A tool that keeps nothing also forgets what the agents delete: Claude Code deletes old sessions by default, and is set not to on this machine.
+Two weeks take tens of seconds. A tool that keeps nothing also forgets what the agents delete: Claude Code deletes old sessions by default.

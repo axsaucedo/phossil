@@ -8,7 +8,7 @@ Run on 2026-12-24, macOS 27.3, with `sh privacy/run.sh`. The profile is [no-leak
 | UDP send | works | refused | refused |
 | DNS lookup | answers | no answer | no answer |
 | Create a new file, three folders | works | refused, 3 of 3 | refused, 3 of 3 |
-| Read session files, three folders | works | works | works, 50 files each |
+| Read session files, three folders | works | works | works |
 
 ## What to know when reusing it
 

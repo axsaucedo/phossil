@@ -16,26 +16,26 @@ Two ADRs, six decisions. My recommendation is in bold.
 
 **2. Which sessions may it read?** It is a program on this Mac and no model, but it copies their text into its own database.
 
-- **A: only the folders you list.** Your private folders stay out, since you never list them. A new project is missing until you add its folder.
-- B: everything. Nothing is missing, and the text of your private folders is in the copy.
+- **A: only the folders you list.** Every other folder stays out. A new project is missing until you add its folder.
+- B: everything. Nothing is missing, and the text of every folder is in the copy.
 
 **3. Where do you look at it?**
 
 - **A: in the browser.** It is what AgentsView is made for.
 - B: also a search in a ph pane, from the spike. Worth it if you miss tool output in `ph find`.
-- C: in a ph pane only, perhaps on engine-2d later. That is our own viewer again.
+- C: in a ph pane only, perhaps drawn as pictures later. That is our own viewer again.
 
 ## ADR-004: the friction analysis is a skill
 
 **4. What form?**
 
 - **A: one skill folder in this repository, linked into the skill folders of your harnesses.** You ask for it when you want it. No schedule and no list that remembers.
-- B: the same, in your skills marketplace. Better once it has proved itself on real work.
+- B: the same, in a collection of skills. Better once it has proved itself on real work.
 
 **5. What may it read?** This one is about a model reading your text. It stays closed until you decide.
 
-- **A: only the project you name, each time you ask.** An agent on your Claude plan sends that text to Anthropic. For your Codex and Copilot sessions that would be new.
-- B: as A, but only Claude Code sessions. They went to Anthropic already.
+- **A: only the project you name, each time you ask.** A Claude agent sends that text to Anthropic, from Codex and Copilot sessions too.
+- B: as A, but only Claude Code sessions.
 - C: made-up sessions only. Then the skill has no use yet.
 
 **6. What happens to version 1?**

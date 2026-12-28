@@ -1,6 +1,6 @@
 # Findings of the third round
 
-2026-12-25, run `2026-12-25-friction-agents`, 20:31 to 21:10 UTC, about 290,000 tokens in two workers.
+2026-12-25, run `2026-12-25-friction-agents`.
 
 **Yes, build it. A viewer of our own runs in a pane, and it is faster than AgentsView in nearly everything.** What makes it fast is your own DuckDB extension, after five small changes.
 
@@ -22,7 +22,7 @@ Type to search. Enter reads a session, tab shows the insights, escape goes back.
 | 2 | Which data layer? | **Your extension.** First read 10 to 16 s, against 68 s with version 1's readers and 189 s for AgentsView |
 | 3 | Is it good to use? | Search answers while you type, the largest session opens in 5 ms, and a held key scrolls without lag. **Whether it feels right is yours to say** |
 | 4 | Are the counts right? | **Yes, for all three agents,** the 306 failures of Codex too |
-| 5 | Cells or canvas? | **Cells carry all of it:** list, reader and insights. The canvas is not tried. Starting the engine's program was not allowed while you were away |
+| 5 | Cells or canvas? | **Cells carry all of it:** list, reader and insights. The canvas is not tried |
 | 6 | What does ph add? | **Who waits, with the question, on top of the list, and a jump to the pane.** ph's commands are enough |
 | 7 | Is the mended skill as good? | **Yes.** 16 of 16, all 8 fixes, no wrong statement, graded blind |
 
@@ -38,7 +38,7 @@ The numbers, the comparison and the changes to the extension are in [the spike n
 - **One viewer at a time.** DuckDB lets one program have the file.
 - **1.6 GB of memory** for the seconds of the first read.
 - **Whether you typed a message or a program sent it** is guessed for Claude Code. The extension does not say it yet.
-- **All of your history** is many times this archive. Reading it took half a minute for the counts alone. The search over all of it is not measured.
+- **A whole history** can be larger than this archive. The search over one is not measured.
 
 ## Who did what
 
@@ -47,8 +47,4 @@ The numbers, the comparison and the changes to the extension are in [the spike n
 ## What waits for your yes
 
 - The four terminal tools and the crates, in [the proposal](proposed-research-round-3.md).
-- The canvas. This draws all sessions on a time line and has never been run:
-
-```sh
-../engine-2d/tmp/target/release/stage run ../agent_data_duckdb/examples/tui/.venv/bin/python3 .github/adrs/002-friction-with-agents/research/spikes/terminal/canvas.py tmp/trials/term/vbig.duckdb
-```
+- The canvas. [canvas.py](spikes/terminal/canvas.py) draws all sessions on a time line and has never been run.

@@ -18,26 +18,26 @@ Run on 2026-12-24 with ccusage 20.0.46, offline, inside the sandbox of the [priv
 - **One answer:** same `message.id` and same `requestId`, over all files. Without a request id, the session must match too.
 - **Which record counts:** the one with the largest sum of the four numbers. If they are equal, the first. A record of the main session wins over one of a side chain.
 - **Day:** the time of the record that counts, in the time zone of the system, or the one given with `-z`.
-- **Synthetic answers:** counted in the totals, left out of the model list. All synthetic records here hold zero tokens.
+- **Synthetic answers:** counted in the totals, left out of the model list. Synthetic records hold zero tokens.
 - On the days compared the records of an answer never differ, so first, last and largest give the same count. Real data can't tell these rules apart. Only the made-up files and the source do.
-- Counting every record gives far too much. Many answers are in more than one file, so the key has to work over files.
+- Counting every record gives far too much. An answer can be in more than one file, so the key has to work over files.
 
 **ccusage is wrong when:**
 
-| Case | What it does | Seen in the days compared |
-|---|---|---|
-| The last record is smaller than an earlier one | takes the larger | 0 answers |
-| A resumed copy has no request id | counts it twice | 0 records with tokens |
-| Any field in the line, even in a tool's input, is a null named `model`, `id`, `cwd` or one of eight more | drops the record | 0 answers lost |
-| `cache_creation` is there with zeros, the total is not zero | writes 0 | 0 records |
-| `--since` is given and the file time is over a day older than that date | skips the file | not measured |
+| Case | What it does |
+|---|---|
+| The last record is smaller than an earlier one | takes the larger |
+| A resumed copy has no request id | counts it twice |
+| Any field in the line, even in a tool's input, is a null named `model`, `id`, `cwd` or one of eight more | drops the record |
+| `cache_creation` is there with zeros, the total is not zero | writes 0 |
+| `--since` is given and the file time is over a day older than that date | skips the file |
 
 ## Codex
 
 - **Files:** `sessions/` and `archived_sessions/`, the same file once.
 - **Rule:** add `last_token_usage` of each `token_count`, but only when `total_token_usage` changed since the record before. The input holds the cached part, so take that off.
 - **Compaction:** one made on the server has no `token_count`. Its tokens are in a `token_usage_record` with the same response id as the `compacted` record. Without this rule a day can be short of a part of its output.
-- **Forks:** a fork can copy the counts of its parent, and ccusage takes them off. Some sessions name a parent here and none holds such a copy, so our counter leaves this out and is still equal. A made-up fork shows that ccusage handles it.
+- **Forks:** a fork can copy the counts of its parent, and ccusage takes them off. Our counter leaves this out. A made-up fork shows that ccusage handles it.
 
 **ccusage is wrong when** the parent file of a fork is gone and the fork copied a single count. It counts the copy.
 
@@ -49,13 +49,13 @@ Run on 2026-12-24 with ccusage 20.0.46, offline, inside the sandbox of the [priv
 
 **Also wrong, whichever source:**
 
-| Case | What it does | Seen |
-|---|---|---|
-| Never closed | the closings hold no tokens for it | a few sessions |
-| Worked on day one, closed on day two | all tokens on day two | some sessions have answers on two days or more |
-| Totals start again on resume | loses the second part | 0, no total ever went down |
+| Case | What it does |
+|---|---|
+| Never closed | the closings hold no tokens for it |
+| Worked on day one, closed on day two | all tokens on day two |
+| Totals start again on resume | loses the second part |
 
-Only some Copilot answers carry their own output tokens, and none carries input. So a share of tokens per group can't come from the session file alone. The telemetry has it per call, and nearly all calls name a session we have.
+Only some Copilot answers carry their own output tokens, and none carries input. So a share of tokens per group can't come from the session file alone. The telemetry has it per call, and a call names its session.
 
 ## Not tried
 

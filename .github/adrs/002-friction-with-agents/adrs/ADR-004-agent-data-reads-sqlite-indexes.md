@@ -12,8 +12,8 @@ Status: decided, 2026-12-25. The owner wants `agent_data` treated as part of thi
 
 DuckDB with `agent_data` stays the way to ask questions of one's own.
 
-**All text can be searched, and none of the output is stored twice.** The owner's history is tens of GB on disk, and tool output is a small part of it. Most outputs are short. Keeping the first and last 1,500 characters, as the spike did, would drop most of the text, and in some failed calls the word that names the error. So the index covers everything, and stores the place of each output in its file instead of the text. The reader takes it from there.
+**All text can be searched, and none of the output is stored twice.** Most outputs are short. Keeping the first and last 1,500 characters, as the spike did, would drop most of the text, and in some failed calls the word that names the error. So the index covers everything, and stores the place of each output in its file instead of the text. The reader takes it from there.
 
-The whole history makes an index of a few GB, with commands and what was written into files. Making it takes 5 to 17 minutes, by how busy the Mac is, and at most 0.3 GB of memory.
+The index also holds commands and what was written into files. Making it for a large archive takes 5 to 17 minutes, by how busy the machine is, and at most 0.3 GB of memory.
 
 **New first.** The newest sessions are read first and can be used at once, while older ones follow. After that only files that grew are read, and only their new records are added.

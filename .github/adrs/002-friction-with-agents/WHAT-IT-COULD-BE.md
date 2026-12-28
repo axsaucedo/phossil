@@ -53,7 +53,7 @@ ph view tmp/trials/out/reports/set5-mixtrim-1.md
 
 ## What a pass costs
 
-About 150,000 tokens and 2 to 3 minutes for a project of the size of the made-up ones and one week. A busy project would take many times that. That leaves out the helper sessions that your agents start; with them it is several times as much. I got this from the number of calls in your sessions and the rate on made-up ones, so it can be off by a factor of two or more.
+About 150,000 tokens and 2 to 3 minutes for a project of the size of the made-up ones and one week. A larger project takes more, and so do the helper sessions that your agents start. The rate was measured on made-up sessions, so it can be off by a factor of two or more.
 
 ## What it cannot do
 
@@ -69,6 +69,6 @@ About 150,000 tokens and 2 to 3 minutes for a project of the size of the made-up
 |---|---|---|
 | **Smallest** | One command that shortens one project's week, and the one-page instruction. You start it and read the page | Under an hour |
 | **Recommended** | The smallest, plus the weekly start in ph, your yes or no, the branch, and the list that remembers | 2 to 4 hours |
-| **Ambitious** | The recommended one, plus ph's own log (agents that waited, quit, or never read a message), several projects at once, and findings that go as work into your software factories | Unknown. It needs changes in ph |
+| **Ambitious** | The recommended one, plus ph's own log (agents that waited, quit, or never read a message), several projects at once, and findings that go as work to other agents | Unknown. It needs changes in ph |
 
 Work is my own time as an agent, guessed from today, when the nine tools and four spikes took just over an hour. I would build the smallest first, run it on one project you name, and let you judge its first real report before anything else is built. If that report is not useful to you, the rest is not worth building.

@@ -1,6 +1,6 @@
 # Learnings of the third round
 
-- 2026-12-25. ph's own index covers thousands of transcripts, more than my archive. It leaves out what tools printed and helper sessions on purpose, because nobody looks for a session by them.
+- 2026-12-25. ph's own index leaves out what tools printed and helper sessions on purpose, because nobody looks for a session by them.
 - 2026-12-25. The desk search in two rounds never named the owner's own extension, `agent_data` for DuckDB, which reads the same files. Look in his own repositories first.
 - 2026-12-25. `agent_data` drops the output of tools for Claude Code, takes only the first call of a message, turns messages typed while the agent works into parse errors, and reads every file again for each query, also to open one session.
 - 2026-12-25. The extension can be built and tested with no download: it uses a small part of the `duckdb` crate, and 200 lines on DuckDB's own C header stand in for it. All its tests pass on that build.
@@ -12,4 +12,4 @@
 - 2026-12-25. A picture of a terminal made by cutting the byte stream at any place breaks characters. The driver first blamed the viewer for a shifted row that was its own fault.
 - 2026-12-25. Made-up sessions hide what real files hold. Bare counts by agent on the real ones showed at once that calls were counted twice, from records that repeat what was sent to the model. Count on real files early, without reading text.
 - 2026-12-25. A failing test looked like a stale number and was a leak: records that name no folder slipped through after a session went to a folder off the list. Ask why a number changed before changing it.
-- 2026-12-25. agent_data is a public repository. A commit there must not hold numbers from the owner's own files. One did for a minute, was never pushed, and is reworded.
+- 2026-12-25. agent_data is a public repository. A commit there must not hold numbers from the owner's own files.

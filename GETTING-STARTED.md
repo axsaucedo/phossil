@@ -66,11 +66,11 @@ These decisions shape everything else.
 
 3. **Rust, not Python.** The trial version was 500 lines of Python and worked. Rust won since it gives one file with nothing beside it, and the readers are written in it too, so they are built in and not called from outside. The price is more code, and about a minute and a half for a build.
 
-4. **SQLite for the index, not DuckDB.** DuckDB is what the readers were made for, so it was the natural choice. It lost for two reasons: only one program at a time can have the file open while one writes, so two viewers would block each other, and it looks through all text for each search. SQLite answers in 4 to 67 milliseconds on an archive of tens of thousands of files and tens of GB. DuckDB stays the better tool for questions of your own in SQL.
+4. **SQLite for the index, not DuckDB.** DuckDB is what the readers were made for, so it was the natural choice. It lost for two reasons: only one program at a time can have the file open while one writes, so two viewers would block each other, and it looks through all text for each search. SQLite answers in 4 to 67 milliseconds on a large archive. DuckDB stays the better tool for questions of your own in SQL.
 
 5. **One reader for both projects.** The code that reads session files is one crate that both the DuckDB extension of agent_data_duckdb and the viewer use, since agents change their formats often and each change would otherwise be mended twice. The crate is kept in that project, and `viewer/readers/` is a copy of it, so that this project builds by itself.
 
-6. **Search everything, store the long outputs once.** The trial kept only the beginning and end of what a command printed. That lost the word that names the error in some failed calls. Now every word can be found, and the text of an output stays in the session file, from where it is fetched when you open it. The index still takes a few GB for tens of GB of sessions.
+6. **Search everything, store the long outputs once.** The trial kept only the beginning and end of what a command printed. That lost the word that names the error in some failed calls. Now every word can be found, and the text of an output stays in the session file, from where it is fetched when you open it. The index is still a good part smaller than the sessions.
 
 7. **A command now, a ph plugin later.** It runs in any terminal, and in ph it asks which panes are live. The option that lost was to wait until ph has plugins.
 
@@ -263,7 +263,7 @@ flowchart LR
 
 **What there is.** 35 checks start the real program in a real terminal line, press keys, and read the screen and the JSON. None tests a function by itself. They are run by hand with `make check-viewer`, take about two and a half minutes, and passed on 27 December. Nothing runs them by itself when something is pushed.
 
-**What is strong.** For 21 of them the right answer comes from somebody else. The session files are read again by other code, tokens are compared with ccusage, a common counter, calls and failures with version 1, and macOS itself says that no connection was opened. On one real history the tokens of 14 days were within 0.005% of ccusage.
+**What is strong.** For 21 of them the right answer comes from somebody else. The session files are read again by other code, tokens are compared with ccusage, a common counter, calls and failures with version 1, and macOS itself says that no connection was opened. On real files the tokens were within 0.005% of ccusage.
 
 **What is thin.**
 
@@ -281,13 +281,13 @@ flowchart LR
 | Version 1, `friction` | whether counting by rules finds causes | It finds what fails, rarely why. It also read all files anew each time: a minute for 5.5 GB. It now serves as a second opinion in the checks |
 | AgentsView on made-up sessions | whether a finished viewer is enough | Good screens, and the list of what a viewer needs. It missed all of 306 failures of Codex, and knows nothing of live panes |
 | A viewer in Python on DuckDB | whether a terminal pane can do it at all | Yes, and smoothly. The limits were two viewers at once and long outputs |
-| A whole real history, only as times and counts | whether it holds at tens of thousands of files and tens of GB | Keys answer in 4 to 15 milliseconds. The first reading takes 5 to 17 minutes |
+| A whole real history, only as times and counts | whether it holds on a large archive | Keys answer in 4 to 15 milliseconds. The first reading takes 5 to 17 minutes |
 | The skill on sets with known causes | whether an agent finds the cause and not the symptom | It does if it opens the project. Without that it proposes a rule where a file should be mended |
 | The made-up bakery | whether a person can try all of it safely | It showed faults in the viewer that the checks did not, such as a command that broke when it was copied |
 
 ## 7. Limits of the product
 
-- **The first reading is long.** 5 to 17 minutes and a few GB of disk for tens of thousands of files and tens of GB of sessions. It comes back when the index is deleted, or when a new version changes how it is stored. Meanwhile the newest sessions can be used.
+- **The first reading is long.** 5 to 17 minutes for a large archive, and the index can take a few GB of disk. It comes back when the index is deleted, or when a new version changes how it is stored. Meanwhile the newest sessions can be used.
 - **After a restart of the Mac the first list can take up to 5 seconds.** After that it is about one.
 - **It only knows three agents.** Sessions of Cursor, Gemini or Grok do not appear at all.
 - **It follows formats that nobody promises to keep.** After an update of an agent, calls or tokens may be missing without a message. The program is a few days old, so this has had no time to happen. It is the limit to worry about most.

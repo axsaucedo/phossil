@@ -22,11 +22,11 @@ Three ADRs, seven decisions. My recommendation is the option in bold.
 
 ## ADR-004: what an agent may read
 
-An agent on your Claude plan sends what it reads to Anthropic. Your Claude Code sessions went there already. **Your Codex and Copilot sessions did not: their text would go to Anthropic for the first time.** Only a model on this Mac would avoid that, and nobody tested one.
+A Claude agent sends what it reads to Anthropic, **the text of Codex and Copilot sessions too.** Only a local model would avoid that, and nobody tested one.
 
 **3. Which sessions?**
 
-- **A: only projects that you name, one by one.** Everything else stays out, with no need to recognise it. A new project is out until you add it. Your private sessions stay out because you never name them. For each project you also say whether Codex and Copilot sessions count.
+- **A: only projects that you name, one by one.** Everything else stays out, with no need to recognise it. A new project is out until you add it. For each project you also say whether Codex and Copilot sessions count.
 - B: all but the folders you exclude. Less work, but one forgotten folder is read.
 - C: none. Then it stays with made-up sessions, and there is no miner.
 
@@ -44,7 +44,7 @@ An agent on your Claude plan sends what it reads to Anthropic. Your Claude Code 
 
 **6. When, and on what?**
 
-- **A: one project and one week, started by `ph auto`.** About 150,000 tokens for a project of the size of the made-up ones. A small check skips a quiet week, so no agent starts. The sessions of helpers that your agents start stay out at first, since they hold more calls than the main ones.
+- **A: one project and one week, started by `ph auto`.** About 150,000 tokens for a project of the size of the made-up ones. A small check skips a quiet week, so no agent starts. The sessions of helpers that your agents start stay out at first, since they add many calls.
 - B: each hour with enough activity, as you once described it. At least 40,000 tokens each time, and one hour can't show that something came back.
 - C: only when you ask. The cheapest. It depends on you remembering.
 

@@ -13,7 +13,7 @@ Proposed on 2026-12-25, second version. The first one mostly planned to read abo
 | 3 | Four spikes, shaped by what the trials show, one of them on ph | 1 to 1.5 hours |
 | 4 | Findings note, then I stop at the proposed decisions | 0.5 hour |
 
-**4.5 to 5 hours, and roughly 5 million tokens of your plan.** Both are estimates. Workers here took 3 to 5 minutes and about 100,000 tokens each today, and this needs about 40 of them, two at once.
+**4.5 to 5 hours,** an estimate. It needs about 40 workers, two at once.
 
 ## What the search found today
 
@@ -43,8 +43,8 @@ Stars and versions are from GitHub, PyPI and npm today. The rest is from their d
 
 | Tool | Why not |
 |---|---|
-| Claude Code `/insights` | It reads your real session folder, and another folder needs a login of its own. Its published scores on two of our sets stand in: 11 to 13 of 16 |
-| Copilot `/chronicle` | Needs your account |
+| Claude Code `/insights` | It reads the real session folder. Its published scores on two of our sets stand in: 11 to 13 of 16 |
+| Copilot `/chronicle` | Needs an account |
 | Latitude, Ratel, Langfuse | They find failures in traces or show them, but need servers, and our sessions would have to be converted first |
 | Phoenix, MLflow | Tracing for apps you write. Same conversion |
 | CodeBurn, tokscale, Claude-Code-Usage-Monitor | Cost only, which ccusage covers. CodeBurn sends telemetry unless you turn it off |
@@ -73,7 +73,7 @@ Stars and versions are from GitHub, PyPI and npm today. The rest is from their d
 
 | | Question | Stops the idea if |
 |---|---|---|
-| 1 | Is the best reader better when version 1's counts tell it where to look? Two weeks of your sessions are too much to read whole, so something has to choose | The counts make it miss more |
+| 1 | Is the best reader better when version 1's counts tell it where to look? Two weeks of sessions can be too much to read whole, so something has to choose | The counts make it miss more |
 | 2 | Does the proposed change help? A small made-up project has a trap that counts each fall. An agent falls in, we make the change, a fresh agent tries again. Three projects | The trap still works in two of three |
 | 3 | What would a pass cost on two weeks, and on one hour? Version 1 measures the size of the text on your real sessions. Sizes only | An hour costs more than it could save |
 | 4 | What does ph see live that no tool can? A ph and a Herdr of our own, with fake agents: one waits for you, one hangs, one ends unseen, one quits, one never reads a message | Under three of five are visible without a change to ph |
@@ -110,4 +110,4 @@ The sessions are written by models, not by people. A tool that does well here ma
 ## What I need from you
 
 1. The nine downloads: all, or without some?
-2. The time and tokens. For about half: run five tools (1, 2, 3, 6 and 9) and leave out set 5.
+2. The time. For about half: run five tools (1, 2, 3, 6 and 9) and leave out set 5.

@@ -42,7 +42,7 @@ Steps 1 to 4 run today on made-up sessions, and so does step 5 with a Claude age
 | | What | Work |
 |---|---|---|
 | **Smallest** | AgentsView as it is with your folder list, and the skill | About 15 minutes |
-| **Recommended** | The same with your look, one command to start it, and a check that the private folders stay out | About an hour |
+| **Recommended** | The same with your look, one command to start it, and a check that the other folders stay out | About an hour |
 | **Ambitious** | Also the pane search in ph, and waiting times and Codex failures on a page of our own | 2 to 4 hours |
 
 Work is my own time as an agent, guessed from this round. All three install AgentsView on your Mac for real, which needs your yes, and a first read of your sessions by that program.

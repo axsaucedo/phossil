@@ -1,8 +1,8 @@
-# Spikes 1 to 3: AgentsView at the owner's size, with the allow-list and the look
+# Spikes 1 to 3: AgentsView on a large archive, with the allow-list and the look
 
 Run on 2026-12-25 with AgentsView 0.53.0, in the sandbox, on made-up sessions. [make_archive.py](viewer/make_archive.py) writes the archive.
 
-## 1. Good enough at his size? Yes
+## 1. Good enough for a large archive? Yes
 
 The archive has 896 session files (237 sessions, 659 helpers), 119,940 calls and 5.5 GB.
 | | Time |
@@ -22,9 +22,9 @@ A word that is in exactly three sessions is found in exactly three. For comparis
 
 **What to know:** helper sessions are folded under the session that started them, and the first screen counts them. The search dialog looks in what was said; the search in tool output is on its command line and in its API. The machine's name is on every row.
 
-## 2. Can it keep the private sessions out? Yes
+## 2. Can it keep chosen folders out? Yes
 
-One line in its settings: `sync_include_cwd_prefixes = ["/work/own"]`. On the small archive 42 of 45 files were read. The planted word and every name of the private projects are nowhere in its database, and not in its log. Without the line they are. Sessions that name no folder are left out too.
+One line in its settings: `sync_include_cwd_prefixes = ["/work/own"]`. On the small archive 42 of 45 files were read. The planted word and every name of the refused projects are nowhere in its database, and not in its log. Without the line they are. Sessions that name no folder are left out too.
 
 ## 3. Can it have his look? Yes, without copying its code
 

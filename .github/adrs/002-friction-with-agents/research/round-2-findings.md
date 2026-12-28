@@ -1,8 +1,8 @@
 # Findings of the second round
 
-2026-12-25, run `2026-12-25-friction-agents`, 18:00 to 18:20 UTC, about 480,000 tokens in three workers.
+2026-12-25, run `2026-12-25-friction-agents`.
 
-**Use AgentsView. Don't build a viewer.** It is fast at your size, reads all three agents, can keep your private folders out, and takes your purple neon from 15 lines of style. **The friction analysis works as one skill file:** 16 of 16 points and all 8 fixes on both sets I tried, graded blind.
+**Use AgentsView. Don't build a viewer.** It is fast on a large archive, reads all three agents, can keep chosen folders out, and takes your purple neon from 15 lines of style. **The friction analysis works as one skill file:** 16 of 16 points and all 8 fixes on both sets I tried, graded blind.
 
 ## Look at it
 
@@ -22,14 +22,14 @@ python3 .github/adrs/002-friction-with-agents/research/spikes/viewer/pane.py
 
 | | Question | Answer |
 |---|---|---|
-| 1 | Good enough at your size? | **Yes.** 5.5 GB is read in 3 minutes once, then in a second. Search answers in 0.3 s or less from three letters on. The largest session, 3,805 calls, opens in 1.1 s |
-| 2 | Can it keep your private sessions out? | **Yes.** One line lists the folders it may read. Nothing else was in its database |
+| 1 | Good enough for a large archive? | **Yes.** 5.5 GB is read in 3 minutes once, then in a second. Search answers in 0.3 s or less from three letters on. The largest session, 3,805 calls, opens in 1.1 s |
+| 2 | Can it keep chosen folders out? | **Yes.** One line lists the folders it may read. Nothing else was in its database |
 | 3 | Can it have your look? | **Yes,** by a small server that adds a stylesheet to its page. No copy of its code |
 | 4 | What would our own be like? | **Not built.** I dropped this after 1 to 3. A second viewer could only have been prettier, and the look was already solved |
 | 5 | Where do you look at it? | **The browser.** The pane search works too, but shows one passage and not a session. `ph find` already covers titles and what you typed |
 | 6 | Is the skill simple? | **Yes.** One page and a program of about 65 lines, for one project you name |
 
-Details of 1 to 3 are in [the spike note](spikes/1-agentsview-at-size.md). The skill is in [spikes/skill/friction](spikes/skill/friction/SKILL.md).
+Details of 1 to 3 are in [the spike note](spikes/1-agentsview-at-size.md). The skill is in [skills/friction](../../../../skills/friction/SKILL.md).
 
 ## Where AgentsView falls short
 

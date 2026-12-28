@@ -1,6 +1,6 @@
 # Spike: our own viewer in the terminal, on the owner's extension
 
-Run on 2026-12-25 on made-up sessions: 896 files, 135,579 calls, 6.2 GB. The machine was under a load of 20 to 85 on 10 cores, so a quiet Mac is faster. The files are in [terminal/](terminal/).
+Run on 2026-12-25 on made-up sessions: 896 files, 135,579 calls, 6.2 GB. The machine was busy, so a quiet one is faster. The files are in [terminal/](terminal/).
 
 ## Against AgentsView, on the same files
 
@@ -31,11 +31,11 @@ It reads 124,000 of the calls, since the made-up private folders are not on the 
 | Counts for the insights | one line of SQL each | SQL too |
 | Two viewers at once | no: one process has the file | yes |
 
-DuckDB has no index for text that grows with the data, so a search reads the column. It starts with the newest 15,000 calls, and that is why the first finds come at once. With all of his history, which is many times larger, the last finds will take seconds. I did not measure that.
+DuckDB has no index for text that grows with the data, so a search reads the column. It starts with the newest 15,000 calls, and that is why the first finds come at once. On a larger history the last finds will take seconds. I did not measure that.
 
 ## What the extension needed
 
-It is on the branch `viewer-reads` in `../agent_data_duckdb`, five commits, not pushed. All 24 test files pass, three of them new.
+It is five commits on a branch of `agent_data`. All 24 test files pass, three of them new.
 
 | Change | Why |
 |---|---|
@@ -49,11 +49,11 @@ It is on the branch `viewer-reads` in `../agent_data_duckdb`, five commits, not 
 
 His own terminal example gets faster by this alone: the session list from 15.2 to 2.7 s, the largest session from 6.9 to 1.3 s.
 
-**A thing to know before a release:** `read_conversations()` now gives its rows in no fixed order, and unknown records have other names. I built it against a small stand-in for the `duckdb` crate, since the crate is not on this Mac. A normal build is still to be done.
+**A thing to know before a release:** `read_conversations()` now gives its rows in no fixed order, and unknown records have other names. I built it against a small stand-in for the `duckdb` crate, since the crate was not there. A normal build is still to be done.
 
-## On his real files
+## On real files
 
-Counts by agent only, no text read by anyone and nothing kept. The three functions read all of his history. This found a fault that the made-up sessions could not show: Claude Code also stores what it sent to the model, and `read_calls` counted those calls twice. After the mend, nearly all calls of Claude Code have an end, and nearly all lines can be read. For Codex, most calls do not say how they ended, because Codex does not write it for calls that are no command.
+Counts by agent only, no text read by anyone and nothing kept. This found a fault that the made-up sessions could not show: Claude Code also stores what it sent to the model, and `read_calls` counted those calls twice. That is mended. For Codex, a call that is no command does not say how it ended, because Codex does not write it.
 
 ## ph
 

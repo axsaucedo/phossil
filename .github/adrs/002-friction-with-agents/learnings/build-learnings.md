@@ -1,13 +1,13 @@
 # Learnings of the build
 
-- 2026-12-25. The made-up outputs were far too long. In the owner's whole history tool output is a small part and most of it is short, so all of it can be searched. Measure on the real thing before a limit is set, even if only as numbers.
-- 2026-12-25. SQLite's full-text index answers in 1 to 60 ms over a whole history. DuckDB's scan took 300 to 700 ms on a sixth of that.
+- 2026-12-25. The made-up outputs were far too long. Real tool output is mostly short, so all of it can be searched. Measure on the real thing before a limit is set, even if only as numbers.
+- 2026-12-25. SQLite's full-text index answers in 1 to 60 ms over a large archive. DuckDB's scan took 300 to 700 ms on a smaller one.
 - 2026-12-25. SQLite can delete from a full-text index without its text only if it keeps the size of each entry. The two options exclude each other.
 - 2026-12-25. A file that is written anew with the same length and the same number of lines looks like a file that grew by nothing. The end of what was read is compared now.
 - 2026-12-25. The first `--index` would have dropped tables in any database it was given. The index has a mark of its own now, and another file is refused.
-- 2026-12-25. The checks start about 120 short processes. At a load of 500, mostly the endpoint scanner's, each took 10 s. Timings from that hour do not count.
+- 2026-12-25. The checks start about 120 short processes. On a very busy machine each can take 10 s, so timings from such an hour do not count.
 - 2026-12-25. A fresh worker with 45 minutes found 33 faults that 25 checks of the builder did not. The builder checks what he thought of. The worst ones came from odd records: a date cut in the middle of a letter ended the thread that writes.
-- 2026-12-25. Before mending what depends on real records, count how often they occur. Some Codex failures were told only in the output, a part of the cached tokens of Claude Code were for an hour, and half emojis and mixed Codex records did not occur at all.
+- 2026-12-25. Before mending what depends on real records, count how often they occur. A Codex failure can be told only in the output, and cached tokens of Claude Code can be for an hour.
 - 2026-12-25. Copilot tells a refusal twice, as a refusal and as a failed call. Version 1 counts both.
 - 2026-12-25. A Codex fork repeats old token totals with new times. The running total and the session it comes from name an answer.
 - 2026-12-25. ccusage offline gives no price for models newer than itself and says nothing about it. Its token counts are right.

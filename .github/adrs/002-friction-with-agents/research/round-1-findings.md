@@ -56,13 +56,11 @@ Counts saved nothing in the one run I made. A program of about 50 lines, [trim.p
 
 Changed: the runs without the change were not planned. Without them I would have claimed three of three. An agent often avoids a trap by itself, so **one quiet session after a change proves nothing.** The change that helped is the rule that only the person knew.
 
-**3. What does a pass cost?** I read the sizes of your last two weeks and version 1's counts, no text.
+**3. What does a pass cost?** A project and week of the size of sets 3 and 5 takes about 150k tokens. A larger one takes more, in several passes.
 
-A middle project in one week is about the size of sets 3 and 5, and those took about 150k tokens. A busy project would take many times that, in several passes.
+**This leaves out the helper sessions** that agents start. Reading them too costs more. The estimate is about 390 tokens for each call, from the run with three projects at once. It is measured on made-up sessions, so it can be off by a factor of two or more.
 
-**These leave out the helper sessions** that your agents start. Those hold more calls than the main ones, so reading them too would cost several times as much in all. The estimate is about 390 tokens for each call, from the run with three projects at once. It is measured on made-up sessions, so it can be off by a factor of two or more.
-
-Many project-weeks are small. An hourly pass would cost at least 40k tokens for each busy hour, and one hour cannot show that something happens again. **So: one project, one week.**
+An hourly pass would cost at least 40k tokens for each busy hour, and one hour cannot show that something happens again. **So: one project, one week.**
 
 **4. What does ph see? Something about all five, without a change to ph.** I ran my own ph with five fake agents. They tell ph their state themselves, as Claude Code does. No real agent was tried.
 
@@ -89,7 +87,7 @@ Session files cannot say that you did not look, or that a message never arrived.
 
 **I ran:** the installs, the refusal test of the sandbox, every program, spikes 3 and 4, and the count of falls in spike 2. **Workers reported:** all model steps, the changes in spike 2, set 5 and its key, and all grades. **Nobody ran:** the tools with their own model. The sandbox refused them the real `claude`, so an Opus worker answered with the tool's own prompt. It is the tool's method, not exactly the tool. Nobody ran `/insights` either; the author of agent-friction published 11 to 13 of 16 for it on sets 3 and 4. Nobody ran a pass on real sessions, or started one with `ph auto`.
 
-**Time and tokens:** just over an hour of trials and 6.7 million tokens in 53 workers, without my own. I had said 4.5 to 5 hours and 5 million.
+**Time and tokens:** just over an hour of trials in 53 workers. I had said 4.5 to 5 hours. The tokens of each run are in [bench/scores.md](bench/scores.md).
 
 ## What this does not show
 
