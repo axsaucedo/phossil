@@ -523,7 +523,7 @@ impl View {
         out.extend(body.into_iter().take(room));
         out.resize(h.saturating_sub(1).max(2), Row::default());
         let keys = match self.screen {
-            Screen::List => "F1 help   type to search   ↑↓ choose   ⏎ read   ⇥ insights   → helpers   ^S star   ^O go there   ^R all runs   esc clear, end",
+            Screen::List => "esc clear, end   F1 help   type to search   ↑↓ choose   ⏎ read   ⇥ insights   → helpers   ^S star   ^O go there   ^R all runs",
             Screen::Read if self.open.as_ref().is_some_and(|open| open.find.is_some()) => "type what to find in this session   ⏎ next   esc done",
             Screen::Read => "esc back   ↑↓ move   ⏎ open, close   n p your messages   f F failures   / find   ^O go there   ^S star   ? help",
             Screen::Help => "esc back",
