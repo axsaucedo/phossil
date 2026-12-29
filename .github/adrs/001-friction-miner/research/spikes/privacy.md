@@ -15,5 +15,4 @@ Run on 2026-12-24, macOS 27.3, with `sh privacy/run.sh`. The profile is [no-leak
 - The profile takes three parameters, `CLAUDE`, `CODEX` and `COPILOT`. Pass real paths, as the script does with `realpath`.
 - Unix sockets are covered by the same rule, by the documented meaning of `network*`. We did not try one.
 - Writes elsewhere stay allowed, so the tool can store its counts. The profile does not stop the tool from writing message text into its own store. That needs the search for fixture text.
-- We did not try to leak through another program that already runs, for example by asking macOS to open a page. The profile allows talking to such services.
 - `sandbox-exec` is marked deprecated by Apple. It works on this version.
