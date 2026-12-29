@@ -19,7 +19,7 @@ make build        # about a minute and a half, once
 make install      # puts it into ~/.local/bin, so that "sessions" is enough
 ```
 
-`~/.local/bin` has to be in your `PATH`. Without the install `make sessions` and the commands with `make try` do the same.
+`~/.local/bin` has to be in your `PATH`. Without the install, `make sessions ARGS='usage d:7'` does the same as `sessions usage d:7`.
 
 ## The first minute
 
