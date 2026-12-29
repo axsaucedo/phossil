@@ -103,7 +103,7 @@ Its index is `~/Library/Caches/agent-sessions/index.db`, readable by you only. *
 rm -r ~/Library/Caches/agent-sessions
 ```
 
-Your stars are in `~/.config/agent-sessions/stars`. The prices are the list prices on the makers' own pages on 25 December 2026, in `viewer/src/prices.rs`. A model that is not there shows "no price". If you pay for a plan, the dollars are not your bill.
+Your stars are in `~/.config/agent-sessions/stars`, and those of `make try` beside its made-up sessions in `tmp/guide`. The prices are the list prices on the makers' own pages on 25 December 2026, in `viewer/src/prices.rs`. A model that is not there shows "no price". If you pay for a plan, the dollars are not your bill.
 
 ## What works
 
