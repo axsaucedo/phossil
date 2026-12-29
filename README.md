@@ -19,6 +19,8 @@ make build        # about a minute and a half, once
 make install      # puts it into ~/.local/bin, so that "sessions" is enough
 ```
 
+`~/.local/bin` has to be in your `PATH`. Without the install `make sessions` and the commands with `make try` do the same.
+
 ## The first minute
 
 Try it on made-up sessions first. This writes 16 of them, about a bakery, a lighthouse and an orchard, into `tmp/guide`, and opens the viewer on those and not on yours:
@@ -69,6 +71,8 @@ In ph, sessions that wait for you stand on top with their question.
 
 ## Without the viewer
 
+These read your own sessions. Put a project of yours in the place of `shop`, and an id that `find` printed in the place of `68dc369c`:
+
 ```sh
 sessions find '"no module named" p:shop' --json     # for scripts and agents
 sessions show 68dc369c --output > session.md        # a session as Markdown, with all that was printed
@@ -82,6 +86,7 @@ sessions usage d:7                                  # tokens by model and projec
 That needs reading and not counting, so it is a skill for an agent: [skills/friction](skills/friction/SKILL.md). It reads the sessions of one project, opens the project to confirm each cause, and writes a report with exact changes. Link it once for each harness, and ask "what keeps going wrong in this project?":
 
 ```sh
+mkdir -p ~/.claude/skills ~/.agents/skills
 ln -s "$PWD/skills/friction" ~/.claude/skills/friction     # Claude Code
 ln -s "$PWD/skills/friction" ~/.agents/skills/friction     # Codex and Copilot
 ```
