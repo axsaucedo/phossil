@@ -72,5 +72,6 @@ film: build try-demo ## draw the films of the README again, from the real progra
 
 check: lint test holdout check-viewer ## every check that needs no real session, one after the other
 
-clean: ## remove what was built and written: tmp and viewer/target
-	@rm -rf tmp viewer/target
+clean: ## remove what make built and wrote. All else in tmp stays, such as the reports of the friction skill
+	@rm -rf tmp/guide tmp/demo tmp/film tmp/made-by-tests-* viewer/target
+	@rmdir tmp 2>/dev/null || true

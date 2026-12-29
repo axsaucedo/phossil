@@ -144,7 +144,7 @@ def save(home, name, rows):
 @contextlib.contextmanager
 def home(files=None):
     (ROOT / "tmp").mkdir(exist_ok=True)
-    folder = pathlib.Path(tempfile.mkdtemp(dir=ROOT / "tmp"))
+    folder = pathlib.Path(tempfile.mkdtemp(prefix="made-by-tests-", dir=ROOT / "tmp"))
     try:
         for name, rows in (files or {}).items():
             save(folder, name, rows)
