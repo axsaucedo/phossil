@@ -302,7 +302,7 @@ def live_panes_of_ph_and_the_way_there():
     """A ph of our own, in a folder of its own, with fake agents. A real ph is never spoken to."""
     real = shutil.which("ph"); missing = [name for name, there in (("ph", real), ("/usr/bin/clang", os.path.exists("/usr/bin/clang"))) if not there]
     if missing: raise NotHere(" and ".join(missing))
-    work = pathlib.Path(tempfile.mkdtemp(prefix="p", dir=ROOT / "tmp")); daemon = None
+    work = pathlib.Path(tempfile.mkdtemp(prefix="p", dir=ROOT / "tmp")); daemon = window = None
     try:
         for d in ("h/.ph", "conf/sessions"): (work / d).mkdir(parents=True)
         subprocess.run(["/usr/bin/clang", "-O1", "-o", work / "claude", HERE / "fake_claude.c"], check=True); env = {"HOME": f"{work}/h", "PATH": "/usr/bin:/bin", "SHELL": "/bin/sh", "TMPDIR": str(work), "LANG": "en_US.UTF-8", "TERM": "xterm-256color", "PH_DIR": f"{work}/h/.ph", "CLAUDE_CONFIG_DIR": f"{work}/conf"}
@@ -310,10 +310,18 @@ def live_panes_of_ph_and_the_way_there():
         link = pathlib.Path(tempfile.mkdtemp(prefix="ph")) / "w"; link.symlink_to(work); env["PH_SOCK"] = f"{link}/s"
         (work / "ph").write_text("#!/bin/sh\nexec /usr/bin/env -i " + " ".join(f"{k}='{v}'" for k, v in env.items()) + f" {real} \"$@\"\n"); (work / "ph").chmod(0o755); ph = lambda *a: subprocess.run([work / "ph", *a], capture_output=True, text=True, timeout=90).stdout
         ids = [s["id"] for s in ask("find", "a:claude", "--limit", "6")["sessions"]][3:5]; daemon = subprocess.Popen([real, "daemon", env["PH_SOCK"], f"{work}/h/.ph/layout.json", f"{work}/h/.ph/log.jsonl"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.5)
-        say = base64.b64encode(b"May I delete the old backup?").decode(); asks = ph("new", "--", str(work / "claude"), ids[0], "blocked", "question", say).strip(); assert asks; ph("new", "--", str(work / "claude"), ids[1], "working")
+        say = base64.b64encode(b"May I delete the old backup?").decode(); asks = ph("new", "--", str(work / "claude"), ids[0], "blocked", "question", say).strip(); assert asks; works = ph("new", "--", str(work / "claude"), ids[1], "working").strip()
         v = view(ph=str(work / "ph")); v.until("waits for you", 60).until("May I delete the old backup?"); assert "●" in v.line(3), v.screen(); v.key("\x0f"); v.until(f"went to {asks}"); assert [p["pane"] for p in json.loads(ph("ls", "--json")) if p["focused"]] == [asks]
         v.key("is:live"); v.until(lambda s: " 2 sessions" in s); v.end()
+        # In a popup, which stands before every pane, it ends too, and the session has the keys.
+        window = Pane([str(work / "ph"), "attach"]); window.settle(2); ph("focus", works)
+        over = ph("popup", PROGRAM, "is:live", "--home", str(HOME), "--index", str(INDEX), "--ph", str(work / "ph")).strip(); end = time.time() + 20
+        while "May I delete the old backup?" not in ph("read", over) and time.time() < end: window.settle()
+        window.key("\x0f"); panes = lambda: json.loads(ph("ls", "--json")); end = time.time() + 10
+        while any(p["tab_name"] == "popup" for p in panes()) and time.time() < end: window.settle()
+        assert [p["pane"] for p in panes() if p["focused"]] == [asks], window.screen()
     finally:
+        if window: os.kill(window.pid, signal.SIGTERM); window.end("")
         if daemon: daemon.terminate(); daemon.wait(10)
         shutil.rmtree(work, ignore_errors=True)
 

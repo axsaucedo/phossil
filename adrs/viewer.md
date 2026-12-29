@@ -50,7 +50,7 @@ The index holds all that was said in all sessions, so it lives outside every rep
 
 ## ph is asked, and is not needed
 
-`viewer/src/ph.rs` asks the terminal multiplexer ph which sessions are live in a pane and which wait for a person, and sends the person there. `--no-ph` and any terminal without ph leave that out, and ctrl-o then says the command to go on with a session.
+`viewer/src/ph.rs` asks the terminal multiplexer ph which sessions are live in a pane and which wait for a person, and sends the person there. In a popup of ph the viewer ends then, since the popup stands before every pane. ph opens no session of Copilot, so there the viewer says the command. `--no-ph` and any terminal without ph leave that out, and ctrl-o then says the command to go on with a session.
 
 ## Prices are a table in the code
 
