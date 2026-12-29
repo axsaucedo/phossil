@@ -44,7 +44,7 @@ Run on 2026-12-24 with ccusage 20.0.46, offline, inside the sandbox of the [priv
 ## Copilot
 
 - **Files:** `session-state/*/events.jsonl` and `otel/`. From the first it reads only `session.shutdown`, whose totals run on over resumes, so the difference to the closing before counts. From the second it reads one row per call.
-- **The double count:** ccusage is meant to drop telemetry that a closing covers. It matches them by session and model name. The telemetry names the answering model `claude-opus-4-6`, the closing says `claude-opus-4.6`, so nothing matches and both are added. A made-up pair gives exactly twice the tokens, and the right number when the names are equal. On real days, our closings plus our telemetry equal ccusage on most days, and exceed it on the others.
+- **The double count:** ccusage is meant to drop telemetry that a closing covers. It matches them by session and model name. The telemetry names the answering model `claude-opus-4-6`, the closing says `claude-opus-4.6`, so nothing matches and both are added. A made-up pair gives exactly twice the tokens, and the right number when the names are equal. On real days, the closings plus the telemetry equal ccusage on most days, and exceed it on the others.
 - **Way round:** give ccusage a `COPILOT_HOME` with a link to only one of the two folders. `live.py` does this, and both then agree with us on every day.
 
 **Also wrong, whichever source:**
