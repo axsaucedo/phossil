@@ -5,7 +5,9 @@ start serve: sessions
 tests: test
 
 # The real interpreter, not a shim: a shim such as pyenv's writes to /dev/null, which the sandbox refuses.
-PYTHON = $(shell python3 -c 'import sys; print(sys.executable)')
+# It is looked up once and handed on to each make below this one, since a shim looks for the version at every start.
+PYTHON := $(or $(PYTHON),$(shell python3 -c 'import sys; print(sys.executable)'))
+export PYTHON
 export PYTHONPATH := src
 
 help: ## list the targets
@@ -65,7 +67,7 @@ count: ## count commits that change the product, its checks and records
 	@$(PYTHON) -B tests/count.py
 
 holdout: ## run the holdout checks (not for builders), all or ONLY="test_..."
-	@python3 -B holdout/checks/run.py $(ONLY)
+	@$(PYTHON) -B holdout/checks/run.py $(ONLY)
 
 film: build try-demo ## draw the films of the README again, from the real program on made-up sessions
 	@$(PYTHON) -B docs/film.py
