@@ -288,6 +288,11 @@ def helpers_runs_and_stars():
     v = view(size=(100, 30)); v.until("mossgate").until("│ "); assert re.search(r" [\d,]+ +(\d+ +)?(\d+[mhdw]|now) +│", v.line(3)), v.line(3); v.end()
     v = view("is:starred"); v.until(lambda s: re.search(r" 1 session", s)); v.key("\x13"); v.key("x"); v.key(chr(127)); v.until("nothing found"); v.end()
 
+@check("ours")
+def stars_that_cant_be_read_stay():
+    index = WORK / "stars.db"; kept = index.with_suffix(".stars"); old = b"one\ntwo \xff\n"; kept.write_bytes(old)
+    v = view(index=index); v.until("mossgate").key("\x13"); v.until("the star can't be kept"); v.end(); assert kept.read_bytes() == old, kept.read_bytes()
+
 # ---- its place in the world
 
 @check("os")
