@@ -310,7 +310,7 @@ def live_panes_of_ph_and_the_way_there():
     work = pathlib.Path(tempfile.mkdtemp(prefix="p", dir=ROOT / "tmp")); daemon = window = None
     try:
         for d in ("h/.ph", "conf/sessions"): (work / d).mkdir(parents=True)
-        subprocess.run(["/usr/bin/clang", "-O1", "-o", work / "claude", HERE / "fake_claude.c"], check=True); env = {"HOME": f"{work}/h", "PATH": "/usr/bin:/bin", "SHELL": "/bin/sh", "TMPDIR": str(work), "LANG": "en_US.UTF-8", "TERM": "xterm-256color", "PH_DIR": f"{work}/h/.ph", "CLAUDE_CONFIG_DIR": f"{work}/conf"}
+        subprocess.run(["/usr/bin/clang", "-O1", "-o", work / "claude", HERE / "fake_claude.c"], check=True); env = {"HOME": f"{work}/h", "PATH": "/usr/bin:/bin", "SHELL": "/bin/sh", "TMPDIR": str(work), "LANG": "en_US.UTF-8", "TERM": "xterm-256color", "PH_DIR": f"{work}/h/.ph", "PH_NO_PHANTOM": "1", "CLAUDE_CONFIG_DIR": f"{work}/conf"}
         # A socket's path has room for 104 letters, so a short link stands for the folder.
         link = pathlib.Path(tempfile.mkdtemp(prefix="ph")) / "w"; link.symlink_to(work); env["PH_SOCK"] = f"{link}/s"
         (work / "ph").write_text("#!/bin/sh\nexec /usr/bin/env -i " + " ".join(f"{k}='{v}'" for k, v in env.items()) + f" {real} \"$@\"\n"); (work / "ph").chmod(0o755); ph = lambda *a: subprocess.run([work / "ph", *a], capture_output=True, text=True, timeout=90).stdout
