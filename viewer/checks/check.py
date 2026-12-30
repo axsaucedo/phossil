@@ -360,7 +360,11 @@ def the_short_texts_hold_one_project_only():
 def mistakes_are_told_in_a_sentence():
     for args in (["--zz"], ["show"], ["show", "nosuch"], ["find", "x", "--limit", "many"]):
         done = run(*args, ok=False); assert done.returncode == 1 and done.stderr.startswith("sessions: ") and done.stderr.count("\n") == 1 and "panicked" not in done.stderr, done
-    empty = WORK / "nobody"; empty.mkdir(); assert ask("find", "x", home=empty, index=WORK / "nobody.db")["found"] == 0; v = view(home=empty, index=WORK / "nobody.db"); v.until("nothing found")
+    empty = WORK / "nobody"; empty.mkdir(); assert ask("find", "x", home=empty, index=WORK / "nobody.db")["found"] == 0
+    # Without any session it says where it looked, on stderr. With --json, or when only the word is nowhere, it doesn't.
+    for args in (("find", "x"), ("usage",)): done = run(*args, home=empty, index=WORK / "nobody.db"); assert done.stderr.count("\n") == 1 and all(str(empty / name) in done.stderr for name in (".claude", ".codex", ".copilot")), done
+    assert run("find", "x", "--json", home=empty, index=WORK / "nobody.db").stderr == ""; done = run("find", "nosuchwordanywhere"); assert (done.stdout, done.stderr) == ("0 sessions\n", ""), done
+    v = view(home=empty, index=WORK / "nobody.db"); v.until("nothing found")
     for k in ("x", "\r", ESC, "\t", "\t", "\t", "\x13", "\x0f", ESC + "[C"): v.key(k)
     assert v.end() == 0
 

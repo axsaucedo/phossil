@@ -125,6 +125,7 @@ fn run(asked: Asked) -> Result<(), String> {
         return view::run(view::Setup { words: rest, ..asked.setup });
     }
     let problem = |error: rusqlite::Error| format!("the index: {error}");
+    let looked: Vec<String> = asked.setup.homes.0.iter().map(|(_, folder)| cells::one_line(&folder.to_string_lossy())).collect();
     let mut index = Index::new(&asked.setup.index, asked.setup.homes).map_err(|error| index::trouble(&asked.setup.index, error))?;
     let loud = unsafe { libc::isatty(2) == 1 };
     let wish = Wish::read(&rest);
@@ -154,6 +155,9 @@ fn run(asked: Asked) -> Result<(), String> {
     }
     let db = &index.db;
     let metas = ask::sessions(db).map_err(problem)?;
+    if metas.is_empty() && !asked.json && matches!(command, "find" | "usage") {
+        eprintln!("sessions: there is no session at all in {}", looked.join(", "));
+    }
     match command {
         "find" => find(db, &metas, &rest, asked.limit, asked.json, &ask::stars(&asked.setup.stars)).map_err(problem),
         "show" => show(db, &metas, rest.trim(), asked.json, asked.output, asked.call),
