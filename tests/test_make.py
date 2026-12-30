@@ -11,7 +11,7 @@ class Clean(unittest.TestCase):
     def test_clean_leaves_what_make_did_not_write(self):
         with home() as folder:
             shutil.copy(ROOT / "Makefile", folder)
-            ours, theirs = ("tmp/guide", "tmp/demo", "tmp/film", "tmp/made-by-tests-1a2b3c4d", "viewer/target"), ("tmp/friction/report.md", "tmp/failing.py", "tmp/notes.md")
+            ours, theirs = ("tmp/guide", "tmp/demo", "tmp/film", "tmp/all", "tmp/made-by-tests-1a2b3c4d", "viewer/target"), ("tmp/friction/report.md", "tmp/failing.py", "tmp/notes.md")
             for name in ours:
                 (folder / name).mkdir(parents=True)
             for name in theirs:

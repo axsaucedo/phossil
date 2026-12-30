@@ -8,6 +8,10 @@ Every check drives a real program from outside, on made-up sessions, and says wh
 
 The checks of the viewer start `sessions` on a pseudo-terminal with `viewer/checks/pane.py`, press keys and read the screen and the JSON. The checks of version 1 start `python3 -m friction`. None tests one function alone.
 
+## One command runs them all and counts
+
+`make test-all` runs every check that needs no real session and no model. The parts that wait for programs run side by side, and the viewer comes last and alone, since its checks measure time. `tests/total.py` adds up the counts. A check that did not run, or a part without a count, makes it fail. What isn't in it stands with its reason beside the target in the `Makefile`.
+
 ## Every check names its source of truth
 
 `viewer/checks/check.py` labels each check `files` (the session files, read again by other code), `program` (version 1, ccusage or ph, run live), `os` (what macOS says), `published` (a published price example) or `ours` (our own rule). `tests/run.py` and `holdout/checks/run.py` use `program`, `data`, `os` and `ours`. Each run prints the count of each label.

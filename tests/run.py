@@ -22,7 +22,8 @@ labels = [getattr(getattr(check, check._testMethodName), "source", None) for che
 def run(check):
     result = unittest.TestResult()
     check.run(result)
-    wrong = result.failures + result.errors
+    # A skipped check did not pass.
+    wrong = result.failures + result.errors + result.skipped
     print("FAIL" if wrong else "ok  ", check.id(), *("\n" + text for _, text in wrong), flush=True) if wrong or "-v" in sys.argv else None
     return not wrong
 
