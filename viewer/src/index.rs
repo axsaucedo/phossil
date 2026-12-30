@@ -563,7 +563,7 @@ pub fn day_hour(ms: i64) -> (i64, i64) {
 
 /// When a local day begins, in milliseconds.
 pub fn midnight(day: i64) -> i64 {
-    let away = |ms: i64| local(ms).tm_gmtoff as i64 * 1000;
+    let away = |ms: i64| local(ms).tm_gmtoff * 1000;
     let guess = day * 86_400_000 - away(day * 86_400_000);
     day * 86_400_000 - away(guess)
 }

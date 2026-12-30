@@ -640,10 +640,9 @@ impl View {
             }
             out.push(row);
         }
-        if self.rows.is_empty() && self.loaded && self.reading.is_none() && (self.took.is_some() || self.lit.is_empty()) {
-            if let Some(first) = out.first_mut() {
-                *first = Row::default().add("   nothing found", DIM);
-            }
+        let nothing = self.rows.is_empty() && self.loaded && self.reading.is_none() && (self.took.is_some() || self.lit.is_empty());
+        if nothing && let Some(first) = out.first_mut() {
+            *first = Row::default().add("   nothing found", DIM);
         }
         out
     }
@@ -727,21 +726,21 @@ impl View {
             return;
         }
         open.seen = (meta.end, meta.calls);
-        if let Ok(items) = ask::items(&self.db, open.s) {
-            if items.len() != open.items.len() || last_line(&items) != open.lines_known {
-                let here = open.lines.get(open.pick).map(|line| (line.item, open.pick));
-                let at_end = open.pick + 1 >= open.lines.len();
-                let first = here.and_then(|(item, pick)| open.lines.iter().position(|line| line.item == item).map(|from| (id_of(&open.items[item]), pick - from)));
-                open.lines_known = last_line(&items);
-                open.items = items;
-                open.laid = 0;
-                self.lay();
-                let Some(open) = &mut self.open else { return };
-                if at_end {
-                    open.pick = open.lines.len().saturating_sub(1);
-                } else if let Some((id, off)) = first {
-                    open.pick = open.lines.iter().position(|line| id_of(&open.items[line.item]) == id).unwrap_or(0) + off;
-                }
+        if let Ok(items) = ask::items(&self.db, open.s)
+            && (items.len() != open.items.len() || last_line(&items) != open.lines_known)
+        {
+            let here = open.lines.get(open.pick).map(|line| (line.item, open.pick));
+            let at_end = open.pick + 1 >= open.lines.len();
+            let first = here.and_then(|(item, pick)| open.lines.iter().position(|line| line.item == item).map(|from| (id_of(&open.items[item]), pick - from)));
+            open.lines_known = last_line(&items);
+            open.items = items;
+            open.laid = 0;
+            self.lay();
+            let Some(open) = &mut self.open else { return };
+            if at_end {
+                open.pick = open.lines.len().saturating_sub(1);
+            } else if let Some((id, off)) = first {
+                open.pick = open.lines.iter().position(|line| id_of(&open.items[line.item]) == id).unwrap_or(0) + off;
             }
         }
     }
@@ -1094,12 +1093,14 @@ impl View {
                 Key::Char('g') => self.go(i64::MIN / 2, false),
                 Key::Char('G') => self.go(i64::MAX / 2, false),
                 Key::Char(c @ ('n' | 'p')) => {
-                    if !self.jump(c == 'p', &|item, _| matches!(item, Item::Said { who: 0, .. })) {
+                    let found = self.jump(c == 'p', &|item, _| matches!(item, Item::Said { who: 0, .. }));
+                    if !found {
                         self.note = "no more of your messages".into();
                     }
                 }
                 Key::Char(c @ ('f' | 'F')) => {
-                    if !self.jump(c == 'F', &|item, _| matches!(item, Item::Call(call) if call.outcome == "failed")) {
+                    let found = self.jump(c == 'F', &|item, _| matches!(item, Item::Call(call) if call.outcome == "failed"));
+                    if !found {
                         self.note = "no more failures".into();
                     }
                 }
