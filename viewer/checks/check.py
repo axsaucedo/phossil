@@ -5,6 +5,8 @@ HERE = pathlib.Path(__file__).resolve().parent; ROOT = HERE.parent.parent; sys.p
 from pane import Pane
 PROGRAM = os.path.abspath(sys.argv[1]); WORK = pathlib.Path(tempfile.mkdtemp(prefix="check-", dir=ROOT / "tmp")); HOME = WORK / "home"; INDEX = WORK / "index.db"
 CHECKS = []; ESC = chr(27)
+# They name the folders of real sessions, and a viewer with a fault could follow them although --home is given.
+for name in ("CLAUDE_CONFIG_DIR", "CODEX_HOME"): os.environ.pop(name, None)
 class NotHere(Exception): """A program that a check needs is missing on this machine."""
 def check(source):
     def keep(f): CHECKS.append((f.__name__.replace("_", " "), source, f)); return f
