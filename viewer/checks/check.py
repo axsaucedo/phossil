@@ -307,7 +307,7 @@ def live_panes_of_ph_and_the_way_there():
     """A ph of our own, in a folder of its own, with fake agents. A real ph is never spoken to."""
     real = shutil.which("ph"); missing = [name for name, there in (("ph", real), ("/usr/bin/clang", os.path.exists("/usr/bin/clang"))) if not there]
     if missing: raise NotHere(" and ".join(missing))
-    work = pathlib.Path(tempfile.mkdtemp(prefix="p", dir=ROOT / "tmp")); daemon = window = None
+    work = pathlib.Path(tempfile.mkdtemp(prefix="p", dir=ROOT / "tmp")); daemon = window = link = None
     try:
         for d in ("h/.ph", "conf/sessions"): (work / d).mkdir(parents=True)
         subprocess.run(["/usr/bin/clang", "-O1", "-o", work / "claude", HERE / "fake_claude.c"], check=True); env = {"HOME": f"{work}/h", "PATH": "/usr/bin:/bin", "SHELL": "/bin/sh", "TMPDIR": str(work), "LANG": "en_US.UTF-8", "TERM": "xterm-256color", "PH_DIR": f"{work}/h/.ph", "PH_NO_PHANTOM": "1", "CLAUDE_CONFIG_DIR": f"{work}/conf"}
@@ -328,6 +328,7 @@ def live_panes_of_ph_and_the_way_there():
     finally:
         if window: os.kill(window.pid, signal.SIGTERM); window.end("")
         if daemon: daemon.terminate(); daemon.wait(10)
+        if link: shutil.rmtree(link.parent, ignore_errors=True)
         shutil.rmtree(work, ignore_errors=True)
 
 @check("os")
