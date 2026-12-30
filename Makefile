@@ -59,9 +59,16 @@ test: ## run the checks on made-up and published sessions
 check-live: ## compare with ccusage and jq on real sessions; prints equal or not
 	@$(PYTHON) -B tests/live.py
 
-lint: ## refuse what FORBIDDEN.md names, and run ruff if it is there
+# src and tests keep the rules of layout too (E4, E7). The other Python has several statements on a line on purpose.
+# Not here: viewer/readers, a copy that is mended where it lives; the folders repo and start below keys, and .github/adrs, which are data and records.
+# cargo fmt --check is left out: the viewer was never formatted by it, and doing so would rewrite each file.
+lint: ## refuse what FORBIDDEN.md names, then ruff for the Python and clippy for the viewer, a warning is an error
 	@$(PYTHON) -B tests/lint.py src
-	@if command -v ruff >/dev/null; then ruff check --isolated --no-cache --select E4,E7,E9,F src tests/*.py; else echo "ruff is missing, skipped"; fi
+	@command -v ruff >/dev/null || { echo "make lint needs ruff, not found here"; exit 1; }
+	@ruff check --quiet --isolated --no-cache --select E4,E7,E9,F src tests/*.py
+	@ruff check --quiet --isolated --no-cache --select E9,F docs skills viewer/checks holdout/checks holdout/keys/blind5/*.py
+	@cargo clippy --quiet --release --locked -j 2 --manifest-path viewer/Cargo.toml --all-targets -- -D warnings
+	@echo "lint passed"
 
 count: ## count commits that change the product, its checks and records
 	@$(PYTHON) -B tests/count.py

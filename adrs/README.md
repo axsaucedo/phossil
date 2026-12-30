@@ -23,7 +23,7 @@ make build          # build the viewer, needs Rust
 make try-demo       # write made-up sessions to tmp/guide
 make try            # the viewer on the made-up sessions
 make sessions       # the viewer on your own sessions
-make lint           # forbidden imports in src/, and ruff if it is there
+make lint           # forbidden imports in src/, ruff, and clippy for the viewer
 make test           # the checks of version 1
 make check-viewer   # the checks of the viewer
 make holdout        # the checks written apart from the code
