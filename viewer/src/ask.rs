@@ -408,7 +408,12 @@ pub fn stars(path: &Path) -> HashSet<String> {
 }
 
 pub fn star(path: &Path, key: &str, on: bool) -> std::io::Result<()> {
-    let mut all = stars(path);
+    // A file that can't be read isn't an empty one, and the stars in it would be written over.
+    let mut all: HashSet<String> = match std::fs::read_to_string(path) {
+        Ok(text) => text.lines().map(str::to_string).collect(),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => HashSet::new(),
+        Err(error) => return Err(error),
+    };
     if on { all.insert(key.to_string()); } else { all.remove(key); }
     let mut lines: Vec<_> = all.into_iter().collect();
     lines.sort();
