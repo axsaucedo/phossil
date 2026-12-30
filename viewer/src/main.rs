@@ -131,6 +131,10 @@ fn run(asked: Asked) -> Result<(), String> {
     if let Some(odd) = wish.odd().filter(|_| matches!(command, "find" | "usage")) {
         return Err(format!("is:{odd} is no filter. There are is:starred, is:live, is:failed, is:helper and is:all"));
     }
+    let time = wish.words.split_whitespace().find(|word| matches!(word.to_lowercase().split_once(':'), Some(("d" | "days" | "since", _))));
+    if let Some(time) = time.filter(|_| command == "usage") {
+        return Err(format!("{} needs a number, such as d:7, d:12h or d:2w", cells::one_line(time)));
+    }
     if command == "usage" && !wish.words.trim().is_empty() {
         return Err(format!("usage counts by filters such as p: a: d: is:, not by words: {}", wish.words.trim()));
     }
