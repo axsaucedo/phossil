@@ -56,8 +56,9 @@ demo: ## write two made-up weeks of sessions to tmp/demo, for WALKTHROUGH.md of 
 test: ## run the checks on made-up and published sessions
 	@$(PYTHON) -B tests/run.py
 
-test-readers: ## run the tests of the reader crate, on made-up files of Cursor
+test-readers: ## run the tests in Rust: of the reader crate, on made-up files of Cursor, and of the viewer, which has none yet
 	@cargo test --release --locked -j 2 --manifest-path viewer/Cargo.toml -p agent-data-readers --lib
+	@cargo test --release --locked -j 2 --manifest-path viewer/Cargo.toml --bins
 
 # Every check that is there is in test-all, but for these:
 # - make check-live reads the real sessions of whoever runs it and takes 10 minutes, so it is started by hand and on purpose.

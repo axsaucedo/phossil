@@ -27,7 +27,7 @@ make lint           # forbidden imports in src/, ruff, and clippy for the viewer
 make test           # the checks of version 1
 make check-viewer   # the checks of the viewer
 make holdout        # the checks written apart from the code
-make test-readers   # the tests of the reader crate
+make test-readers   # the tests in Rust, of the reader crate and the viewer
 make test-all       # the four sets of checks above, with one count at the end
 make check          # lint, then test-all
 make film           # draw docs/film.svg and docs/film-commands.svg again

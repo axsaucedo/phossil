@@ -15,8 +15,8 @@ def counts(text):
     """Passed, failed and not run, from the last lines that the three kinds of runner print."""
     if numbers := last(r"^(\d+) of (\d+) checks(?: of the viewer)? passed(?:, (\d+) skipped)?$", text):
         return numbers[0], numbers[1] - numbers[0], numbers[2]
-    if numbers := last(r"^test result: .*?(\d+) passed; (\d+) failed; (\d+) ignored", text):
-        return numbers
+    if crates := re.findall(r"^test result: .*?(\d+) passed; (\d+) failed; (\d+) ignored", text, re.M):
+        return tuple(sum(map(int, column)) for column in zip(*crates))
     if numbers := last(r"^Ran (\d+) tests? in ", text):
         # A check with several subtests can fail more than once, so its name counts and not the number that unittest gives.
         failed = len(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", text, re.M)))
