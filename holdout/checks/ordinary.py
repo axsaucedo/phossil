@@ -8,7 +8,7 @@ import subprocess
 import sys
 import zoneinfo
 
-from sessions import SHELL, Home, new_id
+from sessions import SHELL, Home
 from tools import AGENTS, NOVEMBER, ROOT, TABLES, Tools, check
 
 COUNTS = ("sessions", "calls", "refusals", "tokens")

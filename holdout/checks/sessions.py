@@ -142,7 +142,7 @@ class Session:
 
     def call(self, tool, fields, how="ok", output="done", seconds=2, use=None, answer=None, denial=None, flag=False):
         """One call and its result. how: ok, failed, open (no result), or for Claude Code flagged, with a denial kind or none."""
-        begin, end = self.now, self.now + datetime.timedelta(seconds=seconds)
+        end = self.now + datetime.timedelta(seconds=seconds)
         name = new_id({"claude": "toolu_", "copilot": "tooluse_", "codex": "call_"}[self.agent])
         if self.agent == "claude":
             self.claude("assistant", **self.said([{"type": "tool_use", "id": name, "name": tool, "input": fields}], use, answer))

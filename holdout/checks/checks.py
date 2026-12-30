@@ -7,7 +7,7 @@ import pathlib
 import re
 import sys
 
-from sessions import FOLDER, SHELL, new_id
+from sessions import FOLDER, new_id
 from tools import AGENTS, MARK, NOVEMBER, SANDBOX, TABLES, Tools, check
 
 
