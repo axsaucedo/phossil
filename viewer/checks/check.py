@@ -158,7 +158,7 @@ def typing_narrows_the_list_and_enter_stands_at_the_place():
 @check("files")
 def what_a_call_printed_is_shown_whole():
     home = WORK / "h4"; lines = [f"line {n} of the output" for n in range(300)]; claude("dddd1111", "go", ("call", "t1", "make long"), ("back", "t1", "\n".join(lines)), home=home)
-    claude("dddd2222", ("call", "t2", "cat /work/own/check/src/deep.py && cat /work/own/other/far.py"), home=home); v = view(home=home, index=WORK / "h4.db"); v.until("2 sessions").key("deep"); v.key("\r"); v.until("cat src/deep.py && cat /work/own/other/far.py"); v.end(); (home / ".claude/projects/-work-own-check/dddd2222.jsonl").unlink()
+    claude("dddd2222", ("call", "t2", "cat /work/own/check/src/deep.py && cat /work/own/other/far.py"), home=home); v = view(home=home, index=WORK / "h4.db"); v.until("2 sessions").key("deep"); v.until("❯ deep").until("1 session, "); v.key("\r"); v.until("cat src/deep.py && cat /work/own/other/far.py"); v.end(); (home / ".claude/projects/-work-own-check/dddd2222.jsonl").unlink()
     out = run("show", "dddd", "--call", "2", home=home, index=WORK / "h4.db").stdout; assert out.splitlines()[1:] == lines
     v = view(home=home, index=WORK / "h4.db"); v.until("1 session").key("\r"); v.until("make long").key("/"); v.key("line 250"); v.key("\r"); v.until("line 250 of the output"); v.end()
 
