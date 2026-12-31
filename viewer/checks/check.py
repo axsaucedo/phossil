@@ -1,10 +1,12 @@
 """check.py PROGRAM [NAME...] : drives the real program from outside, on made-up sessions, and compares with who knows better.
 Each check says who that is: program (another program, run live), files (the session files themselves, read here), os (what the system says), ours (our own rule)."""
-import base64, collections, datetime, glob, hashlib, json, os, pathlib, random, re, shutil, signal, sqlite3, subprocess, sys, tempfile, termios, time, traceback
+import base64, collections, datetime, glob, hashlib, json, os, pathlib, random, re, shlex, shutil, signal, sqlite3, subprocess, sys, tempfile, termios, time, traceback
 HERE = pathlib.Path(__file__).resolve().parent; ROOT = HERE.parent.parent; sys.path.insert(0, str(HERE)); sys.dont_write_bytecode = True
 from pane import Pane
 PROGRAM = os.path.abspath(sys.argv[1]); WORK = pathlib.Path(tempfile.mkdtemp(prefix="check-", dir=ROOT / "tmp")); HOME = WORK / "home"; INDEX = WORK / "index.db"
 CHECKS = []; ESC = chr(27)
+# They name the folders of real sessions, and a viewer with a fault could follow them although --home is given.
+for name in ("CLAUDE_CONFIG_DIR", "CODEX_HOME"): os.environ.pop(name, None)
 class NotHere(Exception): """A program that a check needs is missing on this machine."""
 def check(source):
     def keep(f): CHECKS.append((f.__name__.replace("_", " "), source, f)); return f
@@ -89,6 +91,22 @@ def how_each_agent_says_that_a_call_failed():
     assert [i["outcome"] for i in ask("show", "c1", **more)["items"]] == ["failed", "failed", "ok", "failed"]; assert ask("find", '"late end"', **more)["found"] == 1
     assert [(i["outcome"], i["refused_by"]) for i in ask("show", "p1", **more)["items"][1:]] == [("refused", "owner"), ("refused", "rule")]; u = ask("usage", **more); assert (u["calls"], u["failed"], u["refused"]) == (6, 3, 2), u
 
+@check("ours")
+def a_worktree_belongs_to_its_project():
+    home = WORK / "h44"; more = dict(home=home, index=WORK / "h44.db")
+    for n, folder in enumerate(("/w/shop", "/w/shop/.github/worktrees/fix-1", "/w/shop/.claude/worktrees/b/src")): claude(f"aaaa444{n}", ("say", "one"), folder=folder, home=home)
+    assert ask("find", "is:all p:shop", **more)["found"] == 3; assert [p["project"] for p in ask("usage", **more)["projects"]] == ["shop"]
+
+@check("ours")
+def the_usual_folders_and_those_that_the_agents_are_told():
+    """With a made-up HOME, since no other option says where the usual folders are."""
+    home, away = WORK / "h45", WORK / "h45b"; claude("aaaa4545", "at home", home=home); claude("bbbb4545", "far away", home=away); raw(away, "codex", "cccc4545", {"type": "session_meta", "payload": {"id": "cccc4545", "cwd": "/w/a", "source": "cli"}}, {"type": "event_msg", "payload": {"type": "user_message", "message": "far too"}})
+    def ids(**env):
+        done = subprocess.run([PROGRAM, "find", "is:all", "--json", "--no-ph"], capture_output=True, text=True, timeout=60, env={"PATH": os.environ["PATH"], "HOME": str(home), **env}); assert done.returncode == 0, done.stderr
+        return sorted(s["id"] for s in json.loads(done.stdout)["sessions"])
+    assert ids() == ["aaaa4545"]; assert ids(CLAUDE_CONFIG_DIR=str(away / ".claude"), CODEX_HOME=str(away / ".codex")) == ["aaaa4545", "bbbb4545", "cccc4545"]
+    assert oct((home / "Library/Caches/agent-sessions/index.db").stat().st_mode & 0o777) == "0o600"
+
 @check("files")
 def odd_records_and_files_do_not_stop_the_reading():
     home = WORK / "h21"; more = dict(home=home, index=WORK / "h21.db"); path = claude("aaaa2121", "first", home=home); folder = path.parent
@@ -111,6 +129,10 @@ def money_by_model_and_for_the_longer_cache():
     home = WORK / "h23"; more = dict(home=home, index=WORK / "h23.db"); path = claude("aaaa2323", ("say", "a"), ("say", "b"), ("say", "c"), home=home); rows = records(path)
     for r, model, use in zip(rows, ("claude-opus-4-1", "claude-haiku-4-5", "claude-opus-4-5"), ((1_000_000, 0, 0, 0), (0, 100_000, 0, 0), (0, 0, 2_000_000, 1_000_000))): r["message"]["model"] = model; r["message"]["usage"] = {"input_tokens": use[0], "output_tokens": use[1], "cache_creation_input_tokens": use[2], "cache_read_input_tokens": 0, "cache_creation": {"ephemeral_1h_input_tokens": use[3], "ephemeral_5m_input_tokens": use[2] - use[3]}}
     path.write_text("".join(json.dumps(r) + "\n" for r in rows)); want = 15 + 0.5 + 6.25 + 10; assert abs(ask("usage", **more)["list_price"] - want) < 1e-6; assert abs(ask("show", "aaaa", **more)["list_price"] - want) < 1e-6
+    # One model has several names, and one that has no price is not left out without a word.
+    home = WORK / "h43"; path = claude("aaaa4343", *[("say", "a")] * 4, home=home); rows = records(path)
+    for r, model in zip(rows, ("claude-opus-4-1-20250805", "bedrock/anthropic.claude-opus-4-1", "claude-opus-4.1", "made-up-9")): r["message"]["model"] = model; r["message"]["usage"] = {"input_tokens": 1_000_000, "output_tokens": 0, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows)); u = ask("usage", home=home, index=WORK / "h43.db"); assert (round(u["list_price"], 6), u["tokens_without_price"]) == (45, 1_000_000) and sorted(m["model"] for m in u["models"]) == ["claude-opus-4-1", "made-up-9"], u
 
 @check("ours")
 def filters_count_or_are_refused():
@@ -223,6 +245,8 @@ def names_cannot_steer_the_terminal_or_a_shell():
     for args in (("find", ""), ("show", "gg", "--output"), ("usage",), ("index",)): out = run(*args, **more).stdout; assert ESC not in out and chr(7) not in out, args
     v = view(home=home, index=WORK / "h26.db"); v.until("1 session").key("\x0f"); v.until("no id that one could go on with"); v.key("\r"); v.settle(); assert chr(7) not in v.raw and ESC + "]" not in v.raw; v.end()
     v = Pane([PROGRAM, "show", "gg", "--call", "1", "--home", str(home), "--index", str(WORK / "h26.db"), "--no-ph"], (80, 24)); v.settle(1); assert "xy" in v.raw and chr(7) not in v.raw, repr(v.raw)
+    # The folder stands in the command to go on, which he may paste. The words are those that a shell would make of it.
+    home = WORK / "h47"; folder = "/w/it's; here"; claude("aaaa4747", "hello", folder=folder, home=home); assert shlex.split(ask("find", "", home=home, index=WORK / "h47.db")["sessions"][0]["resume"]) == ["cd", folder, "&&", "claude", "--resume", "aaaa4747"]
 
 @check("ours")
 def keys_with_option_slow_pastes_and_tiny_panes():
@@ -293,6 +317,14 @@ def helpers_runs_and_stars():
     # As soon as the details stand beside the list, the list still has its numbers: calls, failures, age.
     v = view(size=(100, 30)); v.until("mossgate").until("│ "); assert re.search(r" [\d,]+ +(\d+ +)?(\d+[mhdw]|now) +│", v.line(3)), v.line(3); v.end()
     v = view("is:starred"); v.until(lambda s: re.search(r" 1 session", s)); v.key("\x13"); v.key("x"); v.key(chr(127)); v.until("nothing found"); v.end()
+
+@check("ours")
+def stars_of_two_viewers_are_all_kept():
+    """Each reads the stars when it starts, and the other one's are not written over. They stay when the index is deleted."""
+    home = WORK / "h46"; index = WORK / "h46.db"; more = dict(home=home, index=index); claude("aaaa4646", "the first", home=home); claude("bbbb4646", "the second", ("say", "yes"), home=home); one, two = view(**more), view(**more); one.until("2 sessions"); two.until("2 sessions")
+    one.key("\x13"); one.until("★"); two.key(ESC + "[B"); two.key("\x13"); two.until("★"); one.end(); two.end()
+    for path in WORK.glob("h46.db*"): path.unlink()
+    assert sorted(s["id"] for s in ask("find", "is:starred", **more)["sessions"]) == ["aaaa4646", "bbbb4646"], index.with_suffix(".stars").read_text()
 
 @check("ours")
 def stars_that_cant_be_read_stay():
