@@ -265,6 +265,8 @@ def a_session_that_goes_while_it_is_read():
 def enter_before_the_search_has_a_hit_opens_it_when_it_comes():
     """The word and Enter go in one write, so the key is there before any hit. No title has the word."""
     home = WORK / "h28"; claude("aaaa2828", "the first one", ("say", "a walrus stood here"), home=home); v = view(home=home, index=WORK / "h28.db"); v.until("1 session"); os.write(v.fd, b"walrus\r"); v.until("esc back").until("a walrus stood here"); v.end()
+    # Once nothing was found, that Enter is over: a session that comes later doesn't open by itself.
+    v = view(home=home, index=WORK / "h28.db"); v.until("1 session"); os.write(v.fd, b"zebra\r"); v.until("nothing found"); v.settle(); claude("bbbb2828", "the later one", ("say", "a zebra came by"), home=home); v.until("the later one", 40); v.settle(); assert "esc back" not in v.screen(), v.screen(); v.end()
 
 @check("ours")
 def no_line_is_wider_than_the_pane():

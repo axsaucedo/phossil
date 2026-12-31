@@ -409,6 +409,8 @@ impl View {
                 if self.asked && self.screen == Screen::List && !self.rows.is_empty() {
                     self.asked = false;
                     self.enter();
+                } else if all && self.reading.is_none() {
+                    self.asked = false; // Nothing was found, so a session that comes later opens only by a new Enter.
                 }
             }
             News::Passage { id, text } => self.passage = (id, text),
