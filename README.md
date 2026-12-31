@@ -132,7 +132,7 @@ Every check starts a real program from outside, on made-up sessions, and says wh
 
 | Command | Checks | Whose answer | Time |
 |---|---|---|---|
-| `make check-viewer` | 37 checks | 21 from somebody else: the session files read again by other code (13), another program run live (3), macOS (4), a published price example (1). 16 are our own rule | 2.5 minutes |
+| `make check-viewer` | 40 checks | 21 from somebody else: the session files read again by other code (13), another program run live (3), macOS (4), a published price example (1). 19 are our own rule | 2.5 minutes |
 | `make test` | 87 of 87, for `friction` | 23 from somebody else: ccusage or `jq` (15), copied sets with answer keys (4), macOS (4). 64 are our own rule | 46 seconds |
 | `make holdout` | 37 of 37, for `friction`, written apart from its code | 6 from somebody else, 31 our own rule | 48 seconds |
 | `make test-readers` | 6 of 6, for the crate that reads the session files | made-up databases of Cursor, written by SQLite | seconds, once it is built |
