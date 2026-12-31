@@ -261,13 +261,13 @@ flowchart LR
     skill["The friction skill"] --> bench["Test sets with known causes<br/>graded, 16 of 16 on the easy one"] --> thin
 ```
 
-**What there is.** 37 checks start the real program in a real terminal line, press keys, and read the screen and the JSON. None tests a function by itself. They are run by hand with `make check-viewer`, take about two and a half minutes, and passed on 30 December. Nothing runs them by itself when something is pushed.
+**What there is.** 40 checks start the real program in a real terminal line, press keys, and read the screen and the JSON. None tests a function by itself. They are run by hand with `make check-viewer` or as a part of `make test-all`, and take about two and a half minutes. Nothing runs them by itself when something is pushed.
 
 **What is strong.** For 21 of them the right answer comes from somebody else. The session files are read again by other code, tokens are compared with ccusage, a common counter, calls and failures with version 1, and macOS itself says that no connection was opened. On real files the tokens were within 0.005% of ccusage.
 
 **What is thin.**
 
-- **14 checks only compare with our own rule.** They say that the program does what we meant, not that it is right or pleasant.
+- **19 checks only compare with our own rule.** They say that the program does what we meant, not that it is right or pleasant.
 - **They are hardcoded.** Each one knows a made-up session and a text that must appear. They catch what broke, and not what nobody thought of. A tester who only tried to break it found 33 faults that 25 checks had missed. 29 are mended.
 - **The made-up sessions are ours.** If an agent changes its format tomorrow, all checks stay green, and the viewer quietly shows less.
 - **The skill has no check that runs again.** It was graded by hand on sets with known causes. It found 16 of 16, but on a set that turned out too easy: the same agent without the skill scored nearly as well. And it was only graded on made-up problems.

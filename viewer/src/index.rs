@@ -71,7 +71,16 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     let db = Connection::open(path)?;
     let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
     db.busy_timeout(Duration::from_secs(20))?;
-    db.execute_batch("pragma journal_mode=wal; pragma synchronous=off; pragma cache_size=-65536; pragma temp_store=memory;")?;
+    // Another viewer that starts at the same moment makes this one fail, and SQLite does not wait for it here as busy_timeout says. So it is tried again.
+    let began = Instant::now();
+    while let Err(error) = db.execute_batch("pragma journal_mode=wal") {
+        let busy = matches!(error.sqlite_error_code(), Some(rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked));
+        if !busy || began.elapsed() > Duration::from_secs(20) {
+            return Err(error);
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    db.execute_batch("pragma synchronous=off; pragma cache_size=-65536; pragma temp_store=memory;")?;
     Ok(db)
 }
 
@@ -563,7 +572,7 @@ pub fn day_hour(ms: i64) -> (i64, i64) {
 
 /// When a local day begins, in milliseconds.
 pub fn midnight(day: i64) -> i64 {
-    let away = |ms: i64| local(ms).tm_gmtoff as i64 * 1000;
+    let away = |ms: i64| local(ms).tm_gmtoff * 1000;
     let guess = day * 86_400_000 - away(day * 86_400_000);
     day * 86_400_000 - away(guess)
 }

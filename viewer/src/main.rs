@@ -45,7 +45,8 @@ fn asked() -> Result<Asked, String> {
     let var = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from);
     let user = var("HOME").ok_or("HOME is not set")?;
     let (mut words, mut json, mut output, mut call, mut limit, mut threads) = (Vec::new(), false, false, None, 20, 4);
-    let (mut homes, mut home, mut file, mut ph): (Vec<(&'static str, PathBuf)>, Option<PathBuf>, Option<PathBuf>, Option<ph::Ph>) = (Vec::new(), None, None, ph::Ph::here());
+    let mut homes: Vec<(&'static str, PathBuf)> = Vec::new();
+    let (mut home, mut file, mut ph): (Option<PathBuf>, Option<PathBuf>, Option<ph::Ph>) = (None, None, ph::Ph::here());
     let mut args = Vec::new();
     for arg in std::env::args_os().skip(1) {
         args.push(arg.into_string().map_err(|arg| format!("{} is not text", arg.to_string_lossy()))?);
