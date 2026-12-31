@@ -8,7 +8,7 @@ It is a program on your Mac and no model. It opens no connection, and it only re
 
 ## What you need
 
-macOS, `make`, and [Rust](https://rustup.rs) 1.85 or later. It was built and tested with Rust 1.95 on macOS only. The made-up sessions and the checks need Python 3, and were run with 3.13. Some checks also need `jq` and [ccusage](https://github.com/ryoppippi/ccusage).
+macOS, `make`, and [Rust](https://rustup.rs) 1.88 or later. It was built and tested with Rust 1.95 on macOS only. The made-up sessions and the checks need Python 3, and were run with 3.13. Some checks also need `jq` and [ccusage](https://github.com/ryoppippi/ccusage).
 
 ## Install
 
