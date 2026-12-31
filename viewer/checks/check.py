@@ -189,9 +189,11 @@ def a_file_that_goes_or_is_written_anew():
 @check("ours")
 def two_viewers_at_once():
     home = WORK / "h8"; index = WORK / "h8.db"; claude("aaaa8888", "at first", home=home)
-    for n in range(20):  # each time on a new index, which all of them want to make
-        starts = [subprocess.Popen([PROGRAM, "index", "--home", str(home), "--index", str(WORK / f"h8-{n}.db"), "--no-ph"], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True) for _ in range(4)]
-        said = [start.communicate(timeout=60)[1] for start in starts]; assert not any(start.returncode for start in starts), (n, said)
+    # Another viewer that makes the same new index holds it for a moment. This one has to wait for it.
+    new = WORK / "h8-new.db"; other = sqlite3.connect(new, isolation_level=None); other.execute("begin immediate")
+    start = subprocess.Popen([PROGRAM, "index", "--home", str(home), "--index", str(new), "--no-ph"], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True); until = time.time() + 2
+    while start.poll() is None and time.time() < until: time.sleep(0.02)
+    early = start.poll(); other.execute("commit"); other.close(); said = start.communicate(timeout=60)[1]; assert early is None and start.returncode == 0, (early, start.returncode, said)
     one, two = view(home=home, index=index), view(home=home, index=index); one.until("at first"); two.until("at first")
     claude("bbbb8888", "came later", home=home); one.until("came later"); two.until("came later"); assert one.end() == 0
     claude("cccc8888", "after the first ended", home=home); two.until("after the first ended", 40); assert two.end() == 0
