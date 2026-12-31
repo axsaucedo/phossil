@@ -204,6 +204,8 @@ struct View {
     took: Option<Duration>,
     /// Until a key or a click comes, the first row stays picked, also when another session comes there.
     touched: bool,
+    /// Enter came while the search had nothing to open yet.
+    asked: bool,
     pick: usize,
     top: usize,
     every: bool,
@@ -256,7 +258,7 @@ pub fn run(setup: Setup) -> Result<(), String> {
     }
     let mut view = View {
         all, place: HashMap::new(), helpers: HashMap::new(), rows: Vec::new(), db, jobs, turn, facts_turn: 0, ph: setup.ph, stars: ask::stars(&setup.stars), stars_at: setup.stars, screen: Screen::List, back: Screen::List,
-        wish_text: String::new(), wish: Wish::default(), lit: Vec::new(), hits: HashMap::new(), whole: true, took: None, touched: false, pick: 0, top: 0, every: false, unfolded: HashSet::new(), found: 0, passage: (0, String::new()), last: (0, Vec::new()),
+        wish_text: String::new(), wish: Wish::default(), lit: Vec::new(), hits: HashMap::new(), whole: true, took: None, touched: false, asked: false, pick: 0, top: 0, every: false, unfolded: HashSet::new(), found: 0, passage: (0, String::new()), last: (0, Vec::new()),
         live: HashMap::new(), reading: None, loaded: false, open: None, facts: None, range: 1, down: 0, note: String::new(), size: terminal.size(), spots: Vec::new(),
     };
     view.typed(setup.words);
@@ -404,6 +406,10 @@ impl View {
                 let picked = if self.hits.is_empty() { None } else { self.picked().map(|meta| meta.s) };
                 (self.hits, self.whole, self.took) = (hits, all, Some(took));
                 self.choose(picked.filter(|_| self.pick > 0));
+                if self.asked && self.screen == Screen::List && !self.rows.is_empty() {
+                    self.asked = false;
+                    self.enter();
+                }
             }
             News::Passage { id, text } => self.passage = (id, text),
             News::Facts { turn, facts } if turn == self.facts_turn => self.facts = Some(facts),
@@ -1057,6 +1063,7 @@ impl View {
 
     fn key(&mut self, key: Key) -> bool {
         self.touched = true;
+        self.asked = false;
         let note = std::mem::take(&mut self.note);
         if self.is_long(&note) && matches!(key, Key::Esc) {
             return true; // Escape puts the message away and does not end the viewer.
@@ -1120,7 +1127,10 @@ impl View {
                     self.choose(Some(if key == Key::Right { meta.s } else { s }));
                 }
             }
-            (Key::Enter, Screen::List) => self.enter(),
+            (Key::Enter, Screen::List) => {
+                self.asked = self.rows.is_empty() && !self.lit.is_empty() && (self.took.is_none() || !self.whole);
+                self.enter();
+            }
             (Key::Ctrl('r'), Screen::List) => {
                 self.every = !self.every;
                 let picked = self.picked().map(|meta| meta.s);

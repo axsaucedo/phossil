@@ -231,6 +231,11 @@ def a_session_that_goes_while_it_is_read():
     home = WORK / "h27"; a = claude("aaaa2727", "the first one", home=home); v = view(home=home, index=WORK / "h27.db"); v.until("1 session").key("\r"); v.until("esc back").until("the first one"); a.unlink(); claude("bbbb2727", "the second one", home=home); v.until("this session is gone", 40); assert "second" not in v.screen(); v.key(ESC); v.until("the second one"); v.end()
 
 @check("ours")
+def enter_before_the_search_has_a_hit_opens_it_when_it_comes():
+    """The word and Enter go in one write, so the key is there before any hit. No title has the word."""
+    home = WORK / "h28"; claude("aaaa2828", "the first one", ("say", "a walrus stood here"), home=home); v = view(home=home, index=WORK / "h28.db"); v.until("1 session"); os.write(v.fd, b"walrus\r"); v.until("esc back").until("a walrus stood here"); v.end()
+
+@check("ours")
 def no_line_is_wider_than_the_pane():
     for size in ((300, 80), (150, 42), (101, 30), (99, 30), (80, 24), (60, 20), (40, 12), (24, 8), (10, 4), (3, 2)):
         v = view(size=size); v.settle(0.8)
