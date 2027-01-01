@@ -78,27 +78,27 @@ class Sandbox(unittest.TestCase):
     @source("os")
     def test_the_output_is_the_same_inside(self):
         with published() as folder:
-            for command in COMMANDS:
+            for which in COMMANDS:
                 for shape in ([], ["--json"]):
-                    args = [*ask(command, AUTUMN), *shape]
+                    args = [*ask(which, AUTUMN), *shape]
                     outside, inside = start(folder, *args), start(folder, *args, inside=True)
                     self.assertEqual((inside.returncode, inside.stdout, inside.stderr), (0, outside.stdout, ""))
                     # The published sessions hold refusals in words only, and by ADR-001 these count.
                     self.assertNotIn("nothing found", outside.stdout)
-                    self.assertIn("claude", outside.stdout) if command != "compare" and (command != "sessions" or shape) else None
+                    self.assertIn("claude", outside.stdout) if which != "compare" and (which != "sessions" or shape) else None
 
     @source("os")
     def test_the_output_for_all_agents_is_the_same_inside(self):
         with home(all_agents()) as folder:
-            for command in COMMANDS:
-                args = [*ask(command, JANUARY), "--json"]
+            for which in COMMANDS:
+                args = [*ask(which, JANUARY), "--json"]
                 outside, inside = start(folder, *args), start(folder, *args, inside=True)
                 self.assertEqual((inside.returncode, inside.stdout, inside.stderr), (0, outside.stdout, ""))
                 said = json.loads(inside.stdout)
                 # report has the rows of each command under its name. A row of compare names no agent.
-                self.assertGreater(len(said["calls" if command == "report" else "rows"]), 0, command)
-                if command != "compare":
-                    self.assertEqual(agents(said["calls" if command == "report" else "rows"]), {"claude", "copilot", "codex"}, command)
+                self.assertGreater(len(said["calls" if which == "report" else "rows"]), 0, which)
+                if which != "compare":
+                    self.assertEqual(agents(said["calls" if which == "report" else "rows"]), {"claude", "copilot", "codex"}, which)
             for name in [row["id"] for row in rows(folder, "groups")]:
                 args = ["show", name, "--text", *JANUARY]
                 outside, inside = start(folder, *args), start(folder, *args, inside=True)
@@ -144,24 +144,24 @@ class Marker(unittest.TestCase):
             meta = folder / ".claude/projects" / P / "s1/subagents/agent-a.meta.json"
             for words in (json.dumps({"description": MARK, "name": MARK, "toolUseId": "t1"}), MARK, json.dumps([MARK])):
                 meta.write_text(words)
-                for command in commands:
+                for which in commands:
                     for shape in ([], ["--json"]):
-                        done = start(folder, *ask(command, JANUARY), *shape)
+                        done = start(folder, *ask(which, JANUARY), *shape)
                         self.assertEqual((done.returncode, done.stderr), (0, ""))
                         self.assertNotIn(MARK, done.stdout)
                         self.assertNotIn("ZEBRA", done.stdout)
-                        self.assertIn("claude" if command != "compare" else "shop/a.py", done.stdout) if command != "sessions" or shape else None
+                        self.assertIn("claude" if which != "compare" else "shop/a.py", done.stdout) if which != "sessions" or shape else None
 
 
     @source("ours")
     def test_no_output_holds_text_of_the_other_agents(self):
         with home(all_agents()) as folder:
-            for command in COMMANDS:
+            for which in COMMANDS:
                 for shape in ([], ["--json"]):
-                    done = start(folder, *ask(command, JANUARY), *shape)
+                    done = start(folder, *ask(which, JANUARY), *shape)
                     self.assertEqual((done.returncode, done.stderr), (0, ""))
                     self.assertNotIn("ZEBRA", done.stdout)
-                    for agent in ("claude", "copilot", "codex") if command != "compare" else ["exec"]:
+                    for agent in ("claude", "copilot", "codex") if which != "compare" else ["exec"]:
                         self.assertIn(agent, done.stdout)
 
     @source("ours")
