@@ -139,6 +139,7 @@ def filters_count_or_are_refused():
     home = WORK / "h24"; more = dict(home=home, index=WORK / "h24.db"); claude("aaaa2424", ("call", "t1", "ls"), ("back", "t1", "x", True), home=home); claude("bbbb2424", ("call", "t2", "ls"), ("back", "t2", "x"), home=home, folder="/work/own/other")
     for q, n in (("", 2), ("p:other", 1), ("is:failed", 1), ("is:helper", 0), ("is:starred", 0), ("a:codex", 0)): assert ask("usage", q, **more)["calls"] == n, q
     for words in (("usage", "is:nonsense"), ("usage", "barn"), ("find", "is:fialed")): done = run(*words, ok=False, **more); assert done.returncode == 1 and done.stderr.startswith("sessions: "), done
+    for word in ("d:x", "since:monday"): done = run("usage", word, ok=False, **more); assert (done.returncode, done.stderr) == (1, f"sessions: {word} needs a number, such as d:7, d:12h or d:2w\n"), done
     assert ask("find", "...", **more)["found"] == 0
     # A day begins at midnight where he is, and not in Greenwich.
     midnight = subprocess.run([PROGRAM, "usage", "d:1", "--json", "--home", str(home), "--index", str(WORK / "h24-tokyo.db"), "--no-ph"], capture_output=True, text=True, env={**os.environ, "TZ": "Asia/Tokyo"}); u = json.loads(midnight.stdout); assert bool(u["sessions"]) == bool(u["calls"]), u
@@ -259,6 +260,13 @@ def keys_with_option_slow_pastes_and_tiny_panes():
 @check("ours")
 def a_session_that_goes_while_it_is_read():
     home = WORK / "h27"; a = claude("aaaa2727", "the first one", home=home); v = view(home=home, index=WORK / "h27.db"); v.until("1 session").key("\r"); v.until("esc back").until("the first one"); a.unlink(); claude("bbbb2727", "the second one", home=home); v.until("this session is gone", 40); assert "second" not in v.screen(); v.key(ESC); v.until("the second one"); v.end()
+
+@check("ours")
+def enter_before_the_search_has_a_hit_opens_it_when_it_comes():
+    """The word and Enter go in one write, so the key is there before any hit. No title has the word."""
+    home = WORK / "h28"; claude("aaaa2828", "the first one", ("say", "a walrus stood here"), home=home); v = view(home=home, index=WORK / "h28.db"); v.until("1 session"); os.write(v.fd, b"walrus\r"); v.until("esc back").until("a walrus stood here"); v.end()
+    # Once nothing was found, that Enter is over: a session that comes later doesn't open by itself.
+    v = view(home=home, index=WORK / "h28.db"); v.until("1 session"); os.write(v.fd, b"zebra\r"); v.until("nothing found"); v.settle(); claude("bbbb2828", "the later one", ("say", "a zebra came by"), home=home); v.until("the later one", 40); v.settle(); assert "esc back" not in v.screen(), v.screen(); v.end()
 
 @check("ours")
 def no_line_is_wider_than_the_pane():
@@ -391,7 +399,11 @@ def the_short_texts_hold_one_project_only():
 def mistakes_are_told_in_a_sentence():
     for args in (["--zz"], ["show"], ["show", "nosuch"], ["find", "x", "--limit", "many"]):
         done = run(*args, ok=False); assert done.returncode == 1 and done.stderr.startswith("sessions: ") and done.stderr.count("\n") == 1 and "panicked" not in done.stderr, done
-    empty = WORK / "nobody"; empty.mkdir(); assert ask("find", "x", home=empty, index=WORK / "nobody.db")["found"] == 0; v = view(home=empty, index=WORK / "nobody.db"); v.until("nothing found")
+    empty = WORK / "nobody"; empty.mkdir(); assert ask("find", "x", home=empty, index=WORK / "nobody.db")["found"] == 0
+    # Without any session it says where it looked, on stderr. With --json, or when only the word is nowhere, it doesn't.
+    for args in (("find", "x"), ("usage",)): done = run(*args, home=empty, index=WORK / "nobody.db"); assert done.stderr.count("\n") == 1 and all(str(empty / name) in done.stderr for name in (".claude", ".codex", ".copilot")), done
+    assert run("find", "x", "--json", home=empty, index=WORK / "nobody.db").stderr == ""; done = run("find", "nosuchwordanywhere"); assert (done.stdout, done.stderr) == ("0 sessions\n", ""), done
+    v = view(home=empty, index=WORK / "nobody.db"); v.until("nothing found")
     for k in ("x", "\r", ESC, "\t", "\t", "\t", "\x13", "\x0f", ESC + "[C"): v.key(k)
     assert v.end() == 0
 
